@@ -741,13 +741,3 @@ Set `PORT=5055` (development) or `PORT=8080 docker compose up` (container).
   and never sends it to a third party.
 - The framework supports operational planning; it does not replace clinical judgement,
   cold-chain verification or a certified site-specific safety review.
-
----
-
-## Project notice
-
-**A Data-Driven Framework for Vaccine Demand Forecasting and Inventory Simulation in a Hospital Travel Clinic**
-
-IEEE Access · DOI 10.1109/ACCESS.2026.3685781
-
-© 2026 IEEE Occupational Safety & AI Systems. All rights reserved. Certified site-specific safety review required. SCS104
