@@ -1,0 +1,152 @@
+{% extends "workbench/user/base.html" %}
+
+{% block title %}Test Or Predict the data{% endblock %}
+{% set active_title = "Test Or Predict the data" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>Test Or Predict the data</h1>
+    <p class="muted">Execute model inference on clinical observations. Upload a batch CSV or paste feature rows directly to generate predicted class labels and confidence scores.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/user/results">View Results →</a>
+</div>
+
+{% if trainings %}
+  <div class="wb-panel">
+    <div class="wb-panel-head">
+      <h2 class="wb-panel-title">Inference Engine Configuration</h2>
+      <button type="button" class="wb-btn wb-btn-sm" id="loadSampleBtn" style="background:var(--accent-soft); color:var(--accent); border-color:var(--accent)">
+        Quick Load Sample Test Data
+      </button>
+    </div>
+    <div class="wb-panel-body">
+      <form class="wb-form-grid wb-async" action="/user/predict" method="post" enctype="multipart/form-data" aria-label="Predict on data">
+        <input type="hidden" name="csrf_token" value="{{ wb_csrf }}">
+        <input type="hidden" id="predictMode" name="mode" value="csv">
+
+        <div class="wb-field wb-span-2">
+          <label for="training_id">Select Trained Model (ALG)</label>
+          <select id="training_id" name="training_id" required>
+            <option value="">— select model to run inference —</option>
+            {% for row in trainings %}
+              <option value="{{ row.id }}" {% if loop.first %}selected{% endif %}>
+                #{{ row.id }} · {{ row.model_label }} (ALG) · {{ row.dataset_name }} · Validation Acc: {{ "%.1f%%" | format((row.accuracy or 0) * 100) }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="wb-field wb-span-2">
+          <label>Data Input Method</label>
+          <div class="wb-mode-group" style="display:flex; gap:0.5rem; margin-top:0.25rem">
+            <button class="wb-mode-link is-active" id="tabUploadCsv" data-show="csvBlock" data-mode="csv" type="button">Upload CSV File</button>
+            <button class="wb-mode-link" id="tabPasteCsv" data-show="pasteBlock" data-mode="paste" type="button">Paste CSV Text</button>
+          </div>
+        </div>
+
+        <!-- CSV File Upload Mode -->
+        <div id="csvBlock" class="wb-mode-panel wb-span-2">
+          <label for="csv" style="font-weight:700">Attach CSV File</label>
+          <input id="csv" name="csv" type="file" accept=".csv" style="margin-top:0.35rem">
+          <p class="wb-hint">Format: First row contains feature column headers; each subsequent row is one observation.</p>
+        </div>
+
+        <!-- Pasted CSV Mode -->
+        <div id="pasteBlock" class="wb-mode-panel is-hidden wb-span-2">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem">
+            <label for="pasted_csv" style="font-weight:700">Pasted CSV Content</label>
+            <span class="muted" style="font-size:0.75rem">Comma-separated with header</span>
+          </div>
+          <textarea id="pasted_csv" name="pasted_csv" rows="7"
+                    placeholder="feature_0,feature_1,feature_2,feature_3,feature_4,feature_5&#10;0.85,-0.42,1.20,-0.15,0.64,-0.88&#10;-1.22,0.95,-0.55,1.10,-0.40,0.35&#10;0.12,1.45,-1.30,0.85,-0.92,1.05"
+                    style="font-family:var(--font-mono); font-size:0.85rem; width:100%"></textarea>
+        </div>
+
+        <!-- Optional Ground Truth Labels -->
+        <div class="wb-field wb-span-2">
+          <label for="truth">Optional Ground Truth Labels (For Instant Accuracy Evaluation)</label>
+          <textarea id="truth" name="truth" rows="3" placeholder="Enter true labels (one per line, matching the row count) to automatically calculate Accuracy Result and Confusion Matrix" style="font-family:var(--font-mono); font-size:0.85rem; width:100%"></textarea>
+          <span class="wb-hint">Providing true labels automatically generates Accuracy Result (Acc_result) and Confusion Matrix (CM) for this prediction run.</span>
+        </div>
+
+        <div class="wb-field wb-span-2" style="margin-top: 0.75rem">
+          <button class="wb-btn wb-btn-primary wb-btn-sm" type="submit" id="predictSubmitBtn" style="padding:0.6rem 1.5rem; font-size:0.95rem">
+            Run Inference &amp; Predict Labels
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="wb-panel mt-3">
+    <div class="wb-panel-head"><h2 class="wb-panel-title">Inference Guidelines</h2></div>
+    <div class="wb-panel-body" style="font-size:0.85rem; line-height:1.6">
+      <ul style="padding-left:1.2rem; margin:0">
+        <li>The uploaded or pasted observations are automatically aligned to the trained model's feature schema.</li>
+        <li>Missing numeric values are automatically handled using the model's fitted imputation pipeline.</li>
+        <li>Predictions are stored and can be reviewed in <strong>View Results</strong> and analyzed in <strong>View Performances Results</strong>.</li>
+      </ul>
+    </div>
+  </div>
+{% else %}
+  <div class="wb-panel">
+    <div class="wb-panel-body text-center" style="padding: 3rem 1rem">
+      <div class="wb-empty-icon" style="display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:50%; background:var(--wb-panel-alt); color:var(--wb-accent); margin-bottom: 0.75rem">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      </div>
+      <h2>No Trained Models Available</h2>
+      <p class="muted">Models must be trained in the Admin Suite before clinical users can test or predict data.</p>
+      <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/login">Switch to Admin Suite →</a>
+    </div>
+  </div>
+{% endif %}
+
+<script>
+  // Mode switcher script
+  const predictModeInput = document.getElementById('predictMode');
+  const tabUpload = document.getElementById('tabUploadCsv');
+  const tabPaste = document.getElementById('tabPasteCsv');
+  const csvBlock = document.getElementById('csvBlock');
+  const pasteBlock = document.getElementById('pasteBlock');
+
+  if (tabUpload && tabPaste) {
+    tabUpload.addEventListener('click', () => {
+      tabUpload.classList.add('is-active');
+      tabPaste.classList.remove('is-active');
+      csvBlock.classList.remove('is-hidden');
+      pasteBlock.classList.add('is-hidden');
+      predictModeInput.value = 'csv';
+    });
+
+    tabPaste.addEventListener('click', () => {
+      tabPaste.classList.add('is-active');
+      tabUpload.classList.remove('is-active');
+      pasteBlock.classList.remove('is-hidden');
+      csvBlock.classList.add('is-hidden');
+      predictModeInput.value = 'paste';
+    });
+  }
+
+  // Quick Load Sample Test Data button
+  document.getElementById('loadSampleBtn')?.addEventListener('click', () => {
+    // Switch to paste mode
+    if (tabPaste) tabPaste.click();
+    
+    // Sample features matching typical classification datasets
+    const sampleCsv = "feature_0,feature_1,feature_2,feature_3,feature_4,feature_5\n" +
+      "0.85,-0.42,1.20,-0.15,0.64,-0.88\n" +
+      "-1.22,0.95,-0.55,1.10,-0.40,0.35\n" +
+      "0.12,1.45,-1.30,0.85,-0.92,1.05\n" +
+      "1.45,-0.85,0.72,-1.15,1.25,-0.45\n" +
+      "-0.90,0.15,-0.12,0.40,0.10,-0.25";
+    
+    const sampleTruth = "0\n1\n2\n0\n1";
+
+    const pastedArea = document.getElementById('pasted_csv');
+    const truthArea = document.getElementById('truth');
+    if (pastedArea) pastedArea.value = sampleCsv;
+    if (truthArea) truthArea.value = sampleTruth;
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,245 @@
+<section class="section shell" id="inventory" aria-labelledby="inventory-title">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker"><span>Step 02</span> · Paper §IV-B</p>
+      <h2 class="section-title" id="inventory-title">Inventory simulation</h2>
+      <p class="section-desc">
+        Reorder points are recalculated every day from rolling forecasts. A two-phase
+        heuristic searches the smallest feasible order quantity under the stock-out
+        target and the target days-of-supply band.
+      </p>
+    </div>
+    <div class="section-meta">
+      <span class="pill pill-neutral" id="inventoryModel">—</span>
+      <span class="pill pill-ok" id="inventoryState"><span class="status-dot"></span>ready</span>
+    </div>
+  </div>
+
+  <form class="panel glass control-panel" id="inventoryForm" autocomplete="off">
+    <div class="control-grid control-grid-inventory">
+      <label class="field">
+        <span class="field-label">Vaccine</span>
+        <span class="select-wrap">
+          <select id="inventoryVaccine" name="vaccine">
+            {% for v in catalogue %}
+            <option value="{{ v.code }}" {% if loop.first %}selected{% endif %}>{{ v.name }}</option>
+            {% endfor %}
+          </select>
+        </span>
+      </label>
+
+      <div class="field">
+        <span class="field-label">Residual percentile</span>
+        <div class="segmented" role="radiogroup" aria-label="Safety-stock percentile" id="inventoryPercentile">
+          <label><input type="radio" name="percentile" value="50"><span>P50</span></label>
+          <label><input type="radio" name="percentile" value="95" checked><span>P95</span></label>
+          <label><input type="radio" name="percentile" value="99"><span>P99</span></label>
+        </div>
+        <span class="field-hint">P95 recommended</span>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Horizon</span>
+        <span class="select-wrap">
+          <select id="inventoryHorizon" name="horizon">
+            {% for h in [30, 60, 90, 120, 180] %}
+            <option value="{{ h }}" {% if h == platform.horizon %}selected{% endif %}>{{ h }} days</option>
+            {% endfor %}
+          </select>
+        </span>
+      </label>
+
+      <label class="field field-compact">
+        <span class="field-label">Lead time</span>
+        <input type="number" id="inventoryLead" name="lead_time" min="1" max="30" value="{{ platform.lead_time }}" inputmode="numeric">
+        <span class="field-hint">days · fixed</span>
+      </label>
+
+      <label class="field field-compact">
+        <span class="field-label">D<sub>min</sub></span>
+        <input type="number" id="inventoryTarget" name="target_days" min="7" max="180" value="{{ platform.target_days }}" inputmode="numeric">
+        <span class="field-hint">days of supply</span>
+      </label>
+
+      <label class="field field-compact">
+        <span class="field-label">D<sub>max</sub></span>
+        <input type="number" id="inventoryDmax" name="dmax" min="10" max="240" value="{{ platform.dmax }}" inputmode="numeric">
+        <span class="field-hint">upper bound</span>
+      </label>
+
+      <label class="field field-compact">
+        <span class="field-label">θ target</span>
+        <input type="number" id="inventoryTheta" name="theta" min="0.001" max="0.5" step="0.001" value="{{ platform.theta }}" inputmode="decimal">
+        <span class="field-hint">stock-out fraction</span>
+      </label>
+
+      <div class="field field-action">
+        <span class="field-label">&nbsp;</span>
+        <button class="btn btn-primary" type="submit" id="inventoryRun">
+          <span class="btn-label">Simulate policy</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+        <span class="field-hint" id="inventoryStatus">Monte Carlo engine idle.</span>
+      </div>
+    </div>
+  </form>
+
+  <div class="kpi-grid" aria-label="Inventory policy KPIs">
+    <article class="kpi-card glass">
+      <span class="kpi-label">Reorder point</span>
+      <span class="kpi-value" id="invRop">—</span>
+      <span class="kpi-sub">ROP · day 0</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Order quantity</span>
+      <span class="kpi-value" id="invQstar">—</span>
+      <span class="kpi-sub">Q* · two-phase search</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Stock-out probability</span>
+      <span class="kpi-value" id="invStockout">—</span>
+      <span class="kpi-sub" id="invStockoutSub">target ≤ 5%</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Mean days of supply</span>
+      <span class="kpi-value" id="invDos">—</span>
+      <span class="kpi-sub" id="invDosSub">band 45–60 days</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Days-of-supply VaR 5</span>
+      <span class="kpi-value kpi-value-warn" id="invVar5">—</span>
+      <span class="kpi-sub">downside duration</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Days-of-supply VaR 95</span>
+      <span class="kpi-value" id="invVar95">—</span>
+      <span class="kpi-sub">surplus tail</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Lead-time demand</span>
+      <span class="kpi-value" id="invDlt">—</span>
+      <span class="kpi-sub">D<sub>LT</sub> · Eq. (7)</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Safety stock</span>
+      <span class="kpi-value" id="invSs">—</span>
+      <span class="kpi-sub" id="invSsSub">e<sub>p</sub> × LT · Eq. (8)</span>
+    </article>
+  </div>
+
+  <div class="policy-banner glass" id="inventoryBanner" hidden>
+    <span class="policy-icon" aria-hidden="true">✓</span>
+    <div>
+      <strong id="inventoryBannerTitle">Policy feasible</strong>
+      <p id="inventoryBannerText">Both availability and duration constraints are satisfied.</p>
+    </div>
+    <span class="pill" id="inventoryFlag">—</span>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="panel glass">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">ROP vs. forecast</h3>
+          <p class="panel-sub" id="inventoryChartSub">Daily recalibration across the evaluation horizon</p>
+        </div>
+        <span class="pill pill-neutral" id="inventoryIterations">—</span>
+      </div>
+      <div class="chart-frame chart-medium">
+        <canvas id="inventoryChart" role="img" aria-label="Daily reorder point and demand forecast chart"></canvas>
+        <div class="chart-empty is-visible" id="inventoryEmpty">
+          <span class="chart-empty-icon" aria-hidden="true">◫</span>
+          <span>Simulate a policy to view the ROP trajectory.</span>
+        </div>
+      </div>
+      <div class="chart-foot">
+        <span class="legend-swatch" style="--swatch:#42f5c8"></span><span>Forecast</span>
+        <span class="legend-swatches-line" style="--swatch:#7be0ff"></span><span>ROP</span>
+        <span class="legend-swatches-dash" style="--swatch:#b58cff"></span><span>D<sub>LT</sub></span>
+      </div>
+    </div>
+
+    <div class="panel glass">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Days-of-supply distribution</h3>
+          <p class="panel-sub">Monte Carlo inventory duration · Eq. (10)</p>
+        </div>
+        <span class="pill pill-neutral" id="inventoryDosPill">—</span>
+      </div>
+      <div class="chart-frame chart-medium">
+        <canvas id="dosChart" role="img" aria-label="Histogram of simulated days of supply with value-at-risk markers"></canvas>
+        <div class="chart-empty is-visible" id="dosEmpty">
+          <span class="chart-empty-icon" aria-hidden="true">▥</span>
+          <span>Duration distribution appears after simulation.</span>
+        </div>
+      </div>
+      <div class="mini-stats" id="dosStats"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="panel glass">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Two-phase search trace</h3>
+          <p class="panel-sub">Phase 1 expands by Δ · phase 2 descends by 1 unit</p>
+        </div>
+        <span class="pill pill-neutral" id="inventorySearchPill">—</span>
+      </div>
+      <div class="table-wrap table-scroll">
+        <table class="data-table" aria-label="Order quantity search trace">
+          <thead>
+            <tr><th>Phase</th><th class="num">Q</th><th class="num">Stock-out</th><th class="num">DoS</th><th>Feasible</th></tr>
+          </thead>
+          <tbody id="inventoryTraceBody">
+            <tr class="table-empty-row"><td colspan="5">Search trace will appear here.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel glass formula-card">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Policy equations</h3>
+          <p class="panel-sub">Paper §IV-B · Eq. (6)–(12)</p>
+        </div>
+        <span class="pill pill-neutral">continuous review</span>
+      </div>
+      <div class="formula-list">
+        <div class="formula-row">
+          <span class="formula-tag">Eq. 6</span>
+          <span class="formula">ROP<sub>t</sub> = D<sub>LT,t</sub> + SS</span>
+        </div>
+        <div class="formula-row">
+          <span class="formula-tag">Eq. 7</span>
+          <span class="formula">D<sub>LT,t</sub> = Σ<sub>k=0..LT−1</sub> ŷ<sub>t+k</sub></span>
+        </div>
+        <div class="formula-row">
+          <span class="formula-tag">Eq. 8</span>
+          <span class="formula">SS = e<sub>p</sub> × LT</span>
+        </div>
+        <div class="formula-row">
+          <span class="formula-tag">Eq. 9</span>
+          <span class="formula">P<sub>stockout</sub>(Q) = stock-out days / horizon days</span>
+        </div>
+        <div class="formula-row">
+          <span class="formula-tag">Eq. 10</span>
+          <span class="formula">D(Q) = simulated days of supply</span>
+        </div>
+        <div class="formula-row">
+          <span class="formula-tag">Eq. 11</span>
+          <span class="formula">feasible ⇔ P<sub>stockout</sub> ≤ θ ∧ D<sub>min</sub> ≤ D(Q) ≤ D<sub>max</sub></span>
+        </div>
+        <div class="formula-row">
+          <span class="formula-tag">Eq. 12</span>
+          <span class="formula">Q* = min feasible Q by unit descent</span>
+        </div>
+      </div>
+      <p class="panel-foot" id="inventoryFoot">
+        Candidate screening uses 1,500 of {{ "{:,}".format(platform.mc_iterations) }} replications; final KPIs use the full run.
+      </p>
+    </div>
+  </div>
+</section>

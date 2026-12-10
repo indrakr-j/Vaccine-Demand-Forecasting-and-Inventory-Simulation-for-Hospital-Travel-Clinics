@@ -1,0 +1,101 @@
+{% extends "workbench/user/base.html" %}
+
+{% macro results_row(row) %}
+  <tr class="row-main">
+    <td class="mono-strong" style="width:70px">#{{ row.id }}</td>
+    <td class="muted" style="width:120px">{{ row.created_at }}</td>
+    <td class="mono">{{ row.n_rows }} row(s)</td>
+    <td class="muted mono" style="font-size:0.7rem; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap"
+        title="{{ (row.predicted_labels_json or '') }}">
+      {% for label, count in row.label_counts.items() %}{{ label }}×{{ count }}&nbsp;{% endfor %}
+    </td>
+    <td>{% if row.accuracy is not none %}<span class="badge">acc {{ "%.1f%%" % (row.accuracy * 100) }}</span>{% else %}<span class="badge">n/a</span>{% endif %}</td>
+  </tr>
+{% endmacro %}
+
+{% block title %}View Results{% endblock %}
+{% set active_title = "View Results" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View Results</h1>
+    <p class="muted">Your prediction records, newest first. Select a run for details.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/user/performances">View Performances Results</a>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Predictions ({{ predictions|length }})</h2></div>
+  <div class="wb-panel-body">
+    <div class="table-actions" style="display:flex; justify-content: space-between; margin-bottom: 0.75rem">
+      <input class="wb-search" placeholder="Filter your results…" id="predFilter" aria-label="Filter your results" style="max-width: 240px">
+    </div>
+    {% if predictions %}
+      <div class="wb-table-wrap">
+        <table class="wb-table">
+          <thead>
+            <tr><th>ID</th><th>Time</th><th>Rows</th><th>Predicted labels (label × count)</th><th>Accuracy</th></tr>
+          </thead>
+          <tbody id="predList">
+            {% for row in predictions %}
+              {{ results_row(row) }}
+              <tr class="detail-{{ row.id }}" style="display:none; background: var(--accent-soft)">
+                <td colspan="5">
+                  <div class="wb-panel-body">
+                    <div class="wb-status-grid">
+                      <div class="wb-status-item">Model<br><span class="mono-strong">{{ row.model_label }}</span></div>
+                      <div class="wb-status-item">Target<br><span class="mono-strong">{{ row.model_target }}</span></div>
+                      <div class="wb-status-item">Rows submitted<br><span class="mono-strong">{{ row.n_rows }}</span></div>
+                      {% if row.accuracy is not none %}<div class="wb-status-item">Accuracy<br><span class="mono-strong" style="color:var(--wb-accent)">{{ "%.3f" | format(row.accuracy) }}</span></div>{% endif %}
+                      {% if row.truth_json %}<div class="wb-status-item">Truth labels<br><span class="mono">{{ row.truth_json|join(", ") }}</span></div>{% endif %}
+                    </div>
+                    <h3 class="mt-1">Predicted labels</h3>
+                    <div class="columns-list">
+                      {% for label in row.first_labels %}<span class="col-pill mono-strong">{{ label }}</span>{% endfor %}
+                    </div>
+                    {% if row.input_json %}
+                      <h3 class="mt-2">Input preview (first 5 rows)</h3>
+                      <div class="wb-table-wrap">
+                        <table class="wb-table">
+                          <thead><tr>{% for col in row.input_json[0].keys() %}<th class="mono-strong">{{ col }}</th>{% endfor %}</tr></thead>
+                          <tbody>
+                            {% for item in row.input_json[:5] %}
+                              <tr>{% for col, val in item.items() %}<td class="mono">{{ val if val is not none else "—" }}</td>{% endfor %}</tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No predictions yet — run <a href="/user/predict">Test Or Predict the data</a>.</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  const params = new URL(window.location.href).searchParams;
+  const detailId = params.get('id');
+  document.querySelectorAll('tbody tr.row-main').forEach((tr) => {
+    const id = tr.querySelector('td.mono-strong')?.textContent.replace('#', '');
+    const detail = id ? document.querySelector(`.detail-${id}`) : null;
+    if (detail) {
+      tr.addEventListener('click', () => (detail.style.display = detail.style.display === '' ? 'none' : ''));
+      if (detailId === id) detail.style.display = '';
+    }
+  });
+  document.getElementById('predFilter')?.addEventListener('input', (event) => {
+    const needle = event.target.value.toLowerCase();
+    document.querySelectorAll('tbody tr.row-main').forEach((tr) => {
+      tr.style.display = tr.textContent.toLowerCase().includes(needle) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

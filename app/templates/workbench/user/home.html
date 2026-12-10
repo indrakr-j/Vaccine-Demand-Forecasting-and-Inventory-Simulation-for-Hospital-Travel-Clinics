@@ -1,0 +1,197 @@
+{% extends "workbench/user/base.html" %}
+
+{% block title %}Clinician Console{% endblock %}
+{% set active_title = "Clinician Console" %}
+
+{% block content %}
+<!-- Header Block -->
+<div class="console-header-block">
+  <div class="console-title-group">
+    <span class="console-tag" style="color:#3b82f6">CLINICIAN WORKSPACE</span>
+    <h1 class="console-title">Clinician Console</h1>
+    <p class="console-desc">Run predictions on trained models, inspect results, and review performance metrics.</p>
+  </div>
+  <div class="console-actions-group">
+    <a href="/user/predict" class="btn-console-primary" style="background:#2563eb">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span>Test Or Predict Data</span>
+    </a>
+    <a href="/user/results" class="btn-console-secondary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>View Results</span>
+    </a>
+    <a href="/user/graphs" class="btn-console-secondary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>View Graphs</span>
+    </a>
+  </div>
+</div>
+
+<!-- 4 Colorful KPI Cards Grid matching screenshot -->
+<div class="kpi-grid">
+  <!-- Card 1: Blue Border -->
+  <div class="metric-kpi-card kpi-border-blue">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      <span>DATASETS AVAILABLE</span>
+    </div>
+    <div class="kpi-card-value">{{ datasets|length }}</div>
+    <p class="kpi-card-sub">Clinical dataset catalogs</p>
+  </div>
+
+  <!-- Card 2: Emerald Border -->
+  <div class="metric-kpi-card kpi-border-emerald">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <span>TRAINED ML MODELS</span>
+    </div>
+    <div class="kpi-card-value">{{ trainings|length }}</div>
+    <p class="kpi-card-sub">Active inference pipelines</p>
+  </div>
+
+  <!-- Card 3: Rose Border -->
+  <div class="metric-kpi-card kpi-border-rose">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span>INFERENCES PREDICTED</span>
+    </div>
+    <div class="kpi-card-value">{{ predictions|length }}</div>
+    <p class="kpi-card-sub">Patient demand forecasts</p>
+  </div>
+
+  <!-- Card 4: Violet Border -->
+  <div class="metric-kpi-card kpi-border-violet">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>RECENT AUDIT LOGS</span>
+    </div>
+    <div class="kpi-card-value">{{ events|length }}</div>
+    <p class="kpi-card-sub">Clinical audit interactions</p>
+  </div>
+</div>
+
+<!-- Two-Column Lower Grid: Active Clinical Model & Family Distribution -->
+<div class="lower-console-grid">
+  <!-- Left Column: Active Model -->
+  <div class="console-panel">
+    <div class="console-panel-head">
+      <div class="panel-header-tag">
+        <span class="panel-tag-dot" style="background:#2563eb"></span>
+        <span>Active Clinical Model</span>
+      </div>
+      <span class="badge-production" style="background:#eff6ff; color:#1e40af; border-color:#bfdbfe">✔ Ready for Testing</span>
+    </div>
+
+    <h2 class="model-title-main">Multi-Algorithm Forecast &amp; Inventory Ensemble v2.5</h2>
+    <p class="model-meta-sub">Algorithms: Gradient Boosting, Random Forest, XGBoost · PACF feature-engineered</p>
+
+    <div class="model-kpis-strip">
+      <div class="model-kpi-box">
+        <span class="model-kpi-label">STATUS</span>
+        <span class="model-kpi-val" style="color:#10b981; font-size:1.15rem">Operational</span>
+      </div>
+      <div class="model-kpi-box">
+        <span class="model-kpi-label">SERVICE TARGET</span>
+        <span class="model-kpi-val" style="color:#3b82f6; font-size:1.15rem">95% (Zero-Out)</span>
+      </div>
+      <div class="model-kpi-box">
+        <span class="model-kpi-label">MC SIMULATIONS</span>
+        <span class="model-kpi-val" style="color:#8b5cf6; font-size:1.15rem">10,000 Runs</span>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap">
+      <a href="/user/predict" class="wb-btn wb-btn-primary wb-btn-sm" style="background:#2563eb">Test Or Predict data →</a>
+      <a href="/user/performances" class="wb-btn wb-btn-sm">View Performances</a>
+      <a href="/user/graphs" class="wb-btn wb-btn-sm">View Charts</a>
+    </div>
+  </div>
+
+  <!-- Right Column: Vaccine Family Demand Distribution -->
+  <div class="console-panel">
+    <div class="console-panel-head">
+      <div class="panel-header-tag">
+        <span class="panel-tag-dot" style="background:#3b82f6"></span>
+        <span>Vaccine Demand Distribution</span>
+      </div>
+      <span style="font-size:0.75rem; color:#64748b; font-weight:600">Across 4 clinic families</span>
+    </div>
+
+    <div class="donut-chart-wrap">
+      <svg width="150" height="150" viewBox="0 0 100 100" style="transform: rotate(-90deg); flex-shrink:0">
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#f1f5f9" stroke-width="18"/>
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#3b82f6" stroke-width="18"
+                stroke-dasharray="90.7 238.7" stroke-dashoffset="0"/>
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#10b981" stroke-width="18"
+                stroke-dasharray="66.8 238.7" stroke-dashoffset="-90.7"/>
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#f59e0b" stroke-width="18"
+                stroke-dasharray="47.7 238.7" stroke-dashoffset="-157.5"/>
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#8b5cf6" stroke-width="18"
+                stroke-dasharray="33.4 238.7" stroke-dashoffset="-205.2"/>
+        <circle cx="50" cy="50" r="28" fill="#ffffff"/>
+      </svg>
+
+      <div class="donut-legend">
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#3b82f6"></span>
+          <span>Hepatitis A</span>
+          <span class="legend-val">38%</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#10b981"></span>
+          <span>Typhoid</span>
+          <span class="legend-val">28%</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#f59e0b"></span>
+          <span>Yellow Fever</span>
+          <span class="legend-val">20%</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#8b5cf6"></span>
+          <span>Rabies</span>
+          <span class="legend-val">14%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Clinician Quick Actions Launchpad -->
+<div class="console-panel mb-3">
+  <div class="console-panel-head">
+    <div class="panel-header-tag">
+      <span class="panel-tag-dot" style="background:#2563eb"></span>
+      <span>Clinician Quick Launchpad</span>
+    </div>
+    <span style="font-size:0.75rem; color:#64748b; font-weight:600">All 5 Clinician Operations</span>
+  </div>
+  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.85rem">
+    <a href="/user/predict" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#eff6ff; color:#1e40af">INFERENCE</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">Test Or Predict data</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">CSV batch or instant paste</div>
+    </a>
+    <a href="/user/results" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#ecfdf5; color:#065f46">RECORDS</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View Results</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Inference logs &amp; predictions</div>
+    </a>
+    <a href="/user/performances" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#f5f3ff; color:#5b21b6">METRICS</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View Performances Results</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Accuracy &amp; performance KPIs</div>
+    </a>
+    <a href="/user/graphs" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#fef3c7; color:#92400e">CHARTS</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View Graphs</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">CM &amp; Acc_result charts</div>
+    </a>
+    <a href="{{ url_for('main.index') }}" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#f1f5f9; color:#334155">PLATFORM</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">Public Platform</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Overview, methodology, paper</div>
+    </a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% set flashed = get_flashed_messages(with_categories=true) %}
+{% if flashed %}
+  <div class="wb-flash-container" role="status" aria-live="polite">
+    {% for category, message in flashed %}
+      <div class="wb-flash wb-flash-{{ category }}">
+        <span class="flash-icon">
+          {% if category in ['success', 'ok'] %}✔{% elif category in ['warn', 'warning'] %}⚠{% elif category in ['error', 'danger', 'bad'] %}✖{% else %}ℹ{% endif %}
+        </span>
+        <span class="flash-text">{{ message }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% elif messages %}
+  <div class="wb-flash-container" role="status" aria-live="polite">
+    {% for message in messages %}
+      {% set cat = message[1] if (message is iterable and message|length > 1 and message is not string) else 'info' %}
+      {% set txt = message[0] if (message is iterable and message|length > 1 and message is not string) else message %}
+      <div class="wb-flash wb-flash-{{ cat }}">
+        <span class="flash-icon">
+          {% if cat in ['success', 'ok'] %}✔{% elif cat in ['warn', 'warning'] %}⚠{% elif cat in ['error', 'danger', 'bad'] %}✖{% else %}ℹ{% endif %}
+        </span>
+        <span class="flash-text">{{ txt }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

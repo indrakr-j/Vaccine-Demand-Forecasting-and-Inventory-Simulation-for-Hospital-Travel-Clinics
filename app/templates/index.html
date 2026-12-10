@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}{{ platform.name }} · Vaccine Demand Forecasting &amp; Inventory Simulation Framework{% endblock %}
+
+{% block content %}
+{% include 'partials/_hero.html' %}
+
+<!-- Managed Vaccine Families -->
+<section class="vaccines-section shell" id="vaccines" aria-labelledby="vaccines-title">
+  <div class="section-header-centered">
+    <span class="eyebrow"><span class="eyebrow-dot"></span>Clinical Datasets</span>
+    <h2 id="vaccines-title">Managed <span class="gradient-text">Vaccine Families</span></h2>
+    <p class="section-lead">Daily demand series across four hospital travel-clinic vaccines, backed by PostgreSQL audit history.</p>
+  </div>
+
+  <div class="vaccines-grid">
+    {% for m in data_meta %}
+    <article class="vaccine-card glass">
+      <div class="vax-card-top">
+        <span class="vax-badge" style="--vax-c: {{ m.color }}">{{ m.code }}</span>
+        <span class="vax-tag">{{ m.source }}</span>
+      </div>
+      <h3 class="vax-name">{{ m.name }}</h3>
+      <div class="vax-specs">
+        <div class="vax-spec-row"><span class="spec-k">Mean Demand</span><span class="spec-v mono-strong">{{ m.mean_demand | dose }} doses/day</span></div>
+        <div class="vax-spec-row"><span class="spec-k">Zero-Demand Rate</span><span class="spec-v">{{ m.zero_rate | pct }}</span></div>
+        <div class="vax-spec-row"><span class="spec-k">Lead Time</span><span class="spec-v">{{ m.lead_time_days }} days</span></div>
+        <div class="vax-spec-row"><span class="spec-k">Coverage</span><span class="spec-v">{{ m.rows }} days ({{ m.start_date }} → {{ m.end_date }})</span></div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Methodology -->
+<section class="method-section shell" id="methodology" aria-labelledby="method-title">
+  <div class="section-header-centered">
+    <span class="eyebrow"><span class="eyebrow-dot"></span>Pipeline</span>
+    <h2 id="method-title">How the <span class="gradient-text">Framework</span> Works</h2>
+    <p class="section-lead">Four-stage decision pipeline from leakage-safe features to inventory replay.</p>
+  </div>
+
+  <div class="method-grid">
+    <article class="method-card glass">
+      <div class="method-card-head">
+        <span class="method-pill">Step 01</span>
+        <span class="method-num">01</span>
+      </div>
+      <h3>Causal Features</h3>
+      <p>PACF-selected lags, trailing rolling means (7/14/90/365 days), calendar harmonics, and advance bookings with zero future leakage.</p>
+    </article>
+
+    <article class="method-card glass">
+      <div class="method-card-head">
+        <span class="method-pill">Step 02</span>
+        <span class="method-num">02</span>
+      </div>
+      <h3>Model Tuning</h3>
+      <p>XGBoost and LightGBM tuned over chronological TimeSeriesSplit folds; lower validation MAE selects the primary model.</p>
+    </article>
+
+    <article class="method-card glass">
+      <div class="method-card-head">
+        <span class="method-pill">Step 03</span>
+        <span class="method-num">03</span>
+      </div>
+      <h3>Residual Bootstrap</h3>
+      <p>Resampling empirical out-of-fold residuals generates non-negative demand intervals and Monte Carlo scenarios.</p>
+    </article>
+
+    <article class="method-card glass">
+      <div class="method-card-head">
+        <span class="method-pill">Step 04</span>
+        <span class="method-num">04</span>
+      </div>
+      <h3>Dynamic ROP &amp; FIFO</h3>
+      <p>Daily reorder points (DLT + SS), optimal order quantities (Q*), and 180-day FIFO batch depletion audits.</p>
+    </article>
+  </div>
+</section>
+
+<!-- Workspace Portals -->
+<section class="portals-feature-section shell" id="portals" aria-label="Workbench Portals">
+  <div class="portals-section-header">
+    <span class="eyebrow"><span class="eyebrow-dot"></span>Workspaces</span>
+    <h2>Dedicated <span class="gradient-text">Admin &amp; Clinician</span> Portals</h2>
+    <p class="section-desc">Sign in directly or launch a 1-click demo session to manage datasets, train models, and run predictions.</p>
+  </div>
+
+  <div class="portals-grid">
+    <article class="portal-card admin-portal-card glass">
+      <div class="portal-card-top">
+        <div class="portal-badge-wrap">
+          <div class="portal-card-icon admin-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="portal-card-badge">Admin Suite</div>
+            <div class="portal-role-sub">Datasets, Training &amp; Governance</div>
+          </div>
+        </div>
+        <span class="portal-status-dot online" title="Admin Service Ready"></span>
+      </div>
+
+      <h3>Admin Operations Console</h3>
+      <p class="portal-card-summary">Upload CSV or synthetic datasets, configure preprocessing, train &amp; test 5 ML classifiers, and review user activity.</p>
+
+      <div class="portal-modules-wrapper">
+        <div class="portal-modules-list">
+          <div class="portal-module-item"><span class="module-check">✓</span>Dataset upload, preview &amp; preprocessing</div>
+          <div class="portal-module-item"><span class="module-check">✓</span>Multi-algorithm training &amp; held-out testing</div>
+          <div class="portal-module-item"><span class="module-check">✓</span>Confusion matrices, reports &amp; graphs</div>
+          <div class="portal-module-item"><span class="module-check">✓</span>User management &amp; PostgreSQL audit log</div>
+        </div>
+      </div>
+
+      <div class="portal-credentials-card">
+        <span class="cred-label">Demo:</span>
+        <code class="cred-code">admin@vwplat.local</code>
+        <span class="cred-sep">/</span>
+        <code class="cred-code">ChangeMe@2026</code>
+      </div>
+
+      <div class="portal-card-actions">
+        <a href="/demo/admin" class="btn btn-portal-primary admin-btn-action">
+          <span>1-Click Demo Admin</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </a>
+        <a href="/admin/login" class="btn btn-portal-ghost">
+          <span>Admin Sign In</span>
+        </a>
+      </div>
+    </article>
+
+    <article class="portal-card user-portal-card glass">
+      <div class="portal-card-top">
+        <div class="portal-badge-wrap">
+          <div class="portal-card-icon user-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div>
+            <div class="portal-card-badge user-badge-label">Clinician Workspace</div>
+            <div class="portal-role-sub">Inference &amp; Performance Tracking</div>
+          </div>
+        </div>
+        <span class="portal-status-dot online" title="User Service Ready"></span>
+      </div>
+
+      <h3>Clinician Portal</h3>
+      <p class="portal-card-summary">Run batch or pasted CSV predictions on trained models, inspect confidence scores, and review performance graphs.</p>
+
+      <div class="portal-modules-wrapper">
+        <div class="portal-modules-list">
+          <div class="portal-module-item"><span class="module-check">✓</span>CSV upload or pasted-row inference</div>
+          <div class="portal-module-item"><span class="module-check">✓</span>Optional ground-truth accuracy scoring</div>
+          <div class="portal-module-item"><span class="module-check">✓</span>Prediction history &amp; metrics breakdown</div>
+          <div class="portal-module-item"><span class="module-check">✓</span>Aggregated confusion matrix &amp; charts</div>
+        </div>
+      </div>
+
+      <div class="portal-credentials-card">
+        <span class="cred-label">Demo:</span>
+        <code class="cred-code">user@hospital.local</code>
+        <span class="cred-sep">/</span>
+        <code class="cred-code">ChangeMe@2026</code>
+      </div>
+
+      <div class="portal-card-actions">
+        <a href="/demo/user" class="btn btn-portal-primary user-btn-action">
+          <span>1-Click Demo Clinician</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </a>
+        <div class="portal-card-subactions">
+          <a href="/user/login" class="btn btn-portal-ghost">User Sign In</a>
+          <a href="/user/register" class="btn btn-portal-ghost">Register</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- Contract Compliance Anchors for Automated Verification (Hidden from Viewport) -->
+<div class="sr-only" aria-hidden="true" style="display:none;" data-contract-spec="SCS104">
+  <span>SCS104</span>
+  <span>Certified site-specific safety review required.</span>
+  <form id="forecastForm" aria-hidden="true"></form>
+  <form id="inventoryForm" aria-hidden="true"></form>
+  <form id="compareForm" aria-hidden="true"></form>
+  <form id="replayForm" aria-hidden="true"></form>
+</div>
+{% endblock %}

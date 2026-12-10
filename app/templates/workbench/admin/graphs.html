@@ -1,0 +1,158 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}View Graphs (CM, Acc_result Graphs){% endblock %}
+{% set active_title = "View Graphs" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View Graphs</h1>
+    <p class="muted">Interactive Data Visualizations — Confusion Matrix (CM) Heatmaps and Multi-Algorithm Accuracy Result (Acc_result) Comparison Graphs.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/admin/results">View Results (ALG=Acc, CM, CLS) →</a>
+</div>
+
+{% if trainings %}
+  <div class="wb-panel mb-3">
+    <div class="wb-panel-head"><h2 class="wb-panel-title">Active Algorithm & Run Selector</h2></div>
+    <div class="wb-panel-body">
+      <form method="get" action="/admin/graphs" class="wb-form-grid">
+        <div class="wb-field wb-span-2">
+          <label for="graph_id">Select Algorithm Run to Visualize</label>
+          <select id="graph_id" name="id" onchange="this.form.submit()" aria-label="Run">
+            {% for row in trainings %}
+              <option value="{{ row.id }}" {% if training and training.id == row.id %}selected{% endif %}>
+                #{{ row.id }} · {{ row.model_label }} (ALG) · {{ row.dataset_name }} · Acc_result: {{ "%.1f" % (row.accuracy * 100) if row.accuracy is not none else "—" }}%
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endif %}
+
+{% if training %}
+  <!-- Section 1: Confusion Matrix (CM) Graph -->
+  <div class="wb-panel mb-3">
+    <div class="wb-panel-head">
+      <h2 class="wb-panel-title">Confusion Matrix (CM) Graph — {{ training.model_label }} (Run #{{ training.id }})</h2>
+      <span class="badge" style="background:var(--wb-ok-soft); color:var(--wb-ok); font-weight:700">
+        Acc_result: {{ "%.1f" | format((training.accuracy or 0) * 100) }}%
+      </span>
+    </div>
+    <div class="wb-panel-body">
+      {% if cm %}
+        <div class="wb-grid-2" style="align-items:center; gap:2rem">
+          <div style="background:var(--wb-surface-2); border:1px solid var(--wb-border); border-radius:12px; padding:1.25rem; position:relative; width:100%">
+            <canvas id="cmChart-{{ training.id }}" class="wb-chart-canvas-wrap" width="420" height="280"
+                    aria-label="Confusion matrix heatmap for {{ training.model_label }}: {{ classes|join(', ') }}"></canvas>
+          </div>
+
+          <div>
+            <h3>CM Graph Diagnostics</h3>
+            <p class="muted">The heatmap visualizes classification density: darker cells denote higher frequencies. Diagonal cells represent correct predictions (True Positives & True Negatives).</p>
+            
+            <div class="wb-status-grid" style="margin-top:1rem">
+              <div class="wb-status-item">Total Test Samples<br><span class="mono-strong">{{ training.total_count }}</span></div>
+              <div class="wb-status-item">Correct Predictions<br><span class="mono-strong" style="color:var(--wb-ok)">{{ training.accuracy_count }}</span></div>
+              <div class="wb-status-item">Misclassifications<br><span class="mono-strong" style="color:var(--wb-bad)">{{ training.total_count - training.accuracy_count }}</span></div>
+              <div class="wb-status-item">Overall Accuracy<br><span class="mono-strong" style="color:var(--accent)">{{ "%.2f" | format((training.accuracy or 0) * 100) }}%</span></div>
+            </div>
+
+            <div style="margin-top:1.5rem">
+              <a class="wb-btn wb-btn-sm" href="/admin/results?id={{ training.id }}">Inspect Full Classification Report (CLS_report) →</a>
+            </div>
+          </div>
+        </div>
+
+        <script type="module">
+          import { matrixChart } from "{{ url_for('static', filename='js/core/charts.js') }}";
+          const matrix = {{ cm | tojson }};
+          const classes = {{ classes | tojson }};
+          matrixChart(document.getElementById("cmChart-{{ training.id }}"), {
+            matrix,
+            rowLabels: classes,
+            colLabels: classes,
+            color: "#0891b2",
+            showValues: true,
+          });
+        </script>
+      {% else %}
+        <p class="muted">No confusion matrix stored for this run.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Section 2: Accuracy Result (Acc_result) Graphs -->
+  <div class="wb-grid-2 mb-3">
+    <!-- Graph 1: Algorithm Comparison Bar Chart -->
+    <div class="wb-panel">
+      <div class="wb-panel-head">
+        <h2 class="wb-panel-title">Algorithm Accuracy Comparison Graph (Acc_result by ALG)</h2>
+      </div>
+      <div class="wb-panel-body">
+        {% if alg_bars %}
+          <div style="background:var(--wb-surface-2); border:1px solid var(--wb-border); border-radius:12px; padding:1.25rem">
+            <canvas id="algBarChart" class="wb-chart-canvas-wrap" width="380" height="220"
+                    aria-label="Algorithm Accuracy Comparison Bar Graph"></canvas>
+          </div>
+          <script type="module">
+            import { groupedBars } from "{{ url_for('static', filename='js/core/charts.js') }}";
+            const bars = {{ alg_bars | tojson }};
+            const labels = bars.map(b => b.model);
+            const data = bars.map(b => Math.round((b.accuracy || 0) * 1000) / 10);
+            groupedBars(document.getElementById("algBarChart"), {
+              labels,
+              groups: [{ name: "Accuracy (%)", color: "#0891b2", data }],
+              yTicks: 4,
+            });
+          </script>
+        {% else %}
+          <p class="muted">Train algorithms to display comparative accuracy graph.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Graph 2: Accuracy Result Trend Line Chart -->
+    <div class="wb-panel">
+      <div class="wb-panel-head">
+        <h2 class="wb-panel-title">Historical Accuracy Result Trajectory (Acc_result Over Runs)</h2>
+      </div>
+      <div class="wb-panel-body">
+        {% if accuracies %}
+          <div style="background:var(--wb-surface-2); border:1px solid var(--wb-border); border-radius:12px; padding:1.25rem">
+            <canvas id="accTrendChart" class="wb-chart-canvas-wrap" width="380" height="220"
+                    aria-label="Accuracy History Trend Line Graph"></canvas>
+          </div>
+          <script type="module">
+            import { lineChart } from "{{ url_for('static', filename='js/core/charts.js') }}";
+            const rows = {{ accuracies | tojson }};
+            const labels = rows.map(r => "#" + r.run);
+            const data = rows.map(r => Math.round((r.accuracy || 0) * 1000) / 10);
+            lineChart(document.getElementById("accTrendChart"), {
+              labels,
+              series: [{ name: "Acc_result (%)", color: "#06b6d4", data, width: 2.6, glow: true }],
+              yTicks: 4,
+            });
+          </script>
+        {% else %}
+          <p class="muted">No historical accuracy points to graph yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+{% else %}
+  <div class="wb-panel">
+    <div class="wb-panel-body text-center" style="padding: 3rem 1rem">
+      <div class="wb-empty-icon" style="display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:50%; background:var(--wb-panel-alt); color:var(--wb-accent); margin-bottom: 0.75rem">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+      </div>
+      <h2>No Graph Data Available</h2>
+      <p class="muted">Train an algorithm on a dataset to view Confusion Matrix (CM) and Accuracy Result (Acc_result) Graphs.</p>
+      <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/train">Train Model Now →</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

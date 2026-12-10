@@ -1,0 +1,59 @@
+<section class="hero shell" id="overview" aria-labelledby="hero-title">
+  <div class="hero-header-block">
+    <div class="hero-badges-row">
+      <span class="hero-pub-badge">
+        <span class="pub-badge-pulse" aria-hidden="true"></span>
+        IEEE Transactions · Clinical Decision Support
+      </span>
+      <span class="hero-doi-badge">
+        DOI: <a href="https://doi.org/{{ platform.doi }}" rel="noopener">{{ platform.doi }}</a>
+      </span>
+      <span class="hero-category-badge">FastAPI · PostgreSQL</span>
+    </div>
+
+    <h1 id="hero-title" class="hero-main-title">
+      A Data-Driven Framework for <span class="gradient-text">Vaccine Demand Forecasting</span> &amp; Inventory Simulation in a Hospital Travel Clinic
+    </h1>
+
+    <p class="hero-abstract">
+      Causal demand forecasting with XGBoost and LightGBM, empirical residual-bootstrap Monte Carlo simulation,
+      and daily dynamic reorder-point optimization to prevent clinic stockouts while minimizing cold-chain waste.
+    </p>
+
+    <div class="hero-actions-bar">
+      <a class="btn btn-hero-primary" href="#portals">
+        <span>Open Workspace Portals</span>
+        <span class="btn-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="btn btn-hero-secondary" href="/demo/admin">
+        <span>1-Click Demo Admin</span>
+      </a>
+      <a class="btn btn-hero-secondary" href="/demo/user">
+        <span>1-Click Demo Clinician</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="hero-metrics-strip" aria-label="Research scope metrics">
+    <div class="metric-glass-card">
+      <div class="metric-top"><span class="metric-num">4</span><span class="metric-unit">Vaccines</span></div>
+      <div class="metric-lbl">Managed Families</div>
+      <div class="metric-note">DPT · FLU · JEC · VER</div>
+    </div>
+    <div class="metric-glass-card">
+      <div class="metric-top"><span class="metric-num">{{ "{:,}".format(platform.mc_iterations) }}</span><span class="metric-unit">Runs</span></div>
+      <div class="metric-lbl">Monte Carlo Scenarios</div>
+      <div class="metric-note">Residual bootstrap</div>
+    </div>
+    <div class="metric-glass-card">
+      <div class="metric-top"><span class="metric-num">≤{{ (platform.theta * 100) | round(0) | int }}%</span><span class="metric-unit">Target</span></div>
+      <div class="metric-lbl">Stock-Out Limit (&theta;)</div>
+      <div class="metric-note">{{ platform.target_days }}–{{ platform.dmax }} day supply</div>
+    </div>
+    <div class="metric-glass-card">
+      <div class="metric-top"><span class="metric-num">{{ platform.lead_time }}</span><span class="metric-unit">Days</span></div>
+      <div class="metric-lbl">Procurement Lead Time</div>
+      <div class="metric-note">180-day FIFO audit</div>
+    </div>
+  </div>
+</section>

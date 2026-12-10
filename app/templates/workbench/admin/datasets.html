@@ -1,0 +1,107 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}View Dataset{% endblock %}
+{% set active_title = "View Dataset" %}
+{% set dataset_id = dataset.id if dataset else None %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View Dataset</h1>
+    <p class="muted">Every uploaded or synthetic dataset in this instance.</p>
+  </div>
+  <div class="ds-actions" style="display:flex; gap:0.5rem">
+    <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/upload">Upload Dataset</a>
+    <a class="wb-btn wb-btn-sm" href="/admin/preprocess{% if dataset %}?id={{ dataset.id }}{% endif %}">Pre-Processing</a>
+    <a class="wb-btn wb-btn-sm" href="/admin/train{% if dataset %}?dataset_id={{ dataset.id }}{% endif %}">Training Dataset</a>
+  </div>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Datasets</h2></div>
+  <div class="wb-panel-body">
+    <div class="table-actions" style="display:flex; justify-content: space-between; margin-bottom: 0.5rem">
+      <input class="wb-search" placeholder="Filter datasets…" id="dsFilter" aria-label="Filter datasets" style="max-width: 240px">
+    </div>
+    {% if datasets %}
+      <ul class="wb-list" id="dsList">
+        {% for row in datasets %}
+          <li>
+            <span><a href="/admin/datasets?id={{ row.id }}" class="mono-strong">{{ row.name }}</a> — {{ row.rows_count }} rows</span>
+            <span class="muted">{{ row.target or "" }} · {{ row.uploaded_at[:10] if row.uploaded_at else "" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No datasets yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if dataset %}
+<div class="wb-panel">
+  <div class="wb-panel-head">
+    <h2 class="wb-panel-title">{{ dataset.name }}</h2>
+    <a class="wb-btn wb-btn-sm" href="/admin/preprocess/{{ dataset.id }}">Pre-Processing</a>
+  </div>
+  <div class="wb-panel-body">
+    <div class="wb-status-grid">
+      <div class="wb-status-item">Filename<br><span class="mono">{{ dataset.filename }}</span></div>
+      <div class="wb-status-item">Rows<br><span class="mono-strong">{{ dataset.rows_count }}</span></div>
+      <div class="wb-status-item">Target<br><span class="mono-strong">{{ dataset.target or "—" }}</span></div>
+      <div class="wb-status-item">Preprocess<br><span class="mono-strong">{{ preview.preprocess_steps|length if preview else 0 }} step(s)</span></div>
+    </div>
+    {% if preview %}
+      <h3 class="mt-2">Columns</h3>
+      <div class="columns-list">
+        {% for col in preview.columns %}<span class="col-pill mono-strong" data-col="{{ col }}">{{ col }}</span>{% endfor %}
+      </div>
+      {% if preview.numeric_columns %}
+        <h3 class="mt-2">Numeric columns</h3>
+        <div class="columns-list">
+          {% for col in preview.numeric_columns %}<span class="col-pill mono">{{ col }}</span>{% endfor %}
+        </div>
+      {% endif %}
+      {% if preview.categorical_columns %}
+        <h3 class="mt-2">Categorical columns</h3>
+        <div class="columns-list">
+          {% for col in preview.categorical_columns %}<span class="col-pill mono">{{ col }}</span>{% endfor %}
+        </div>
+      {% endif %}
+      <h3 class="mt-2">Target values</h3>
+      <div class="columns-list">
+        {% for value in preview.target_values %}<span class="col-pill mono">{{ value }}</span>{% endfor %}
+      </div>
+      {% if preview.missing %}
+        <h3 class="mt-2">Missing per column</h3>
+        <div class="columns-list">
+          {% for col, n in preview.missing.items() %}<span class="col-pill">{{ col }}: {{ n }}</span>{% endfor %}
+        </div>
+      {% endif %}
+      {% if preview.sample %}
+        <h3 class="mt-2">Sample rows</h3>
+        <div class="wb-table-wrap">
+          <table class="wb-table">
+            <thead><tr>{% for col in preview.columns %}<th class="mono-strong">{{ col }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for row in preview.sample %}
+                <tr>{% for col in preview.columns %}<td class="mono">{{ row[col] if row[col] is not none else "—" }}</td>{% endfor %}</tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<script>
+  document.getElementById('dsFilter')?.addEventListener('input', (event) => {
+    const needle = event.target.value.toLowerCase();
+    document.querySelectorAll('#dsList li').forEach((li) => {
+      li.style.display = li.textContent.toLowerCase().includes(needle) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,221 @@
+/*
+ * Vaccine Intelligence Platform · professional animated background.
+ * Subtly animated scientific background: drifting gradient glows, noise grain
+ * and a faint parallax horizon. All decorative, excluded from a11y tree.
+ */
+
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.bg-base {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 35%, var(--bg) 100%);
+}
+
+.bg-grid {
+  position: absolute;
+  inset: -30%;
+  background-image:
+    linear-gradient(rgba(184, 151, 88, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(184, 151, 88, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(900px) rotateX(60deg) translateY(-4%);
+  transform-origin: 50% 0%;
+  mask-image: radial-gradient(ellipse 70% 50% at 50% 20%, #000 18%, transparent 60%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 50% at 50% 20%, #000 18%, transparent 60%);
+  opacity: 0.4;
+  animation: none;
+}
+
+.bg-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.35;
+}
+
+.bg-glow-a {
+  width: 560px;
+  height: 560px;
+  top: -200px;
+  right: -120px;
+  background: radial-gradient(circle, rgba(184, 151, 88, 0.2), transparent 70%);
+  animation: none;
+}
+
+.bg-glow-b {
+  width: 420px;
+  height: 420px;
+  bottom: -160px;
+  left: -140px;
+  background: radial-gradient(circle, rgba(203, 213, 225, 0.25), transparent 75%);
+  animation: none;
+}
+
+.bg-glow-c {
+  width: 320px;
+  height: 320px;
+  top: 55%;
+  left: 45%;
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.15), transparent 70%);
+  animation: none;
+}
+
+@keyframes glow-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-60px, 50px, 0) scale(1.1); }
+}
+
+@keyframes glow-drift-b {
+  from { transform: translate3d(60px, -40px, 0) scale(1.05); }
+  to { transform: translate3d(-70px, 70px, 0) scale(0.9); }
+}
+
+@keyframes glow-drift-c {
+  from { transform: translate3d(-40px, 20px, 0) scale(0.9); }
+  to { transform: translate3d(50px, -30px, 0) scale(1.06); }
+}
+
+.bg-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.03;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Floating scientific markers (subtle, decorative). */
+.floating-vial {
+  position: absolute;
+  width: 52px;
+  opacity: 0.12;
+  color: var(--accent);
+  animation: none !important;
+}
+
+.floating-vial svg {
+  width: 100%;
+  height: auto;
+}
+
+.vial-mint {
+  top: 14%;
+  left: 4%;
+  --rot: -8deg;
+}
+
+.vial-cyan {
+  top: 60%;
+  right: 7%;
+  width: 40px;
+  color: var(--cyan);
+  --rot: 9deg;
+  animation-delay: -5s;
+  animation-duration: 24s;
+}
+
+.vial-gold {
+  top: 6%;
+  right: 14%;
+  width: 36px;
+  color: var(--gold);
+  --rot: 14deg;
+  animation-delay: -9s;
+  animation-duration: 28s;
+}
+
+.vial-violet {
+  bottom: 16%;
+  left: 8%;
+  width: 42px;
+  color: var(--violet);
+  --rot: -12deg;
+  animation-delay: -13s;
+  animation-duration: 26s;
+}
+
+@keyframes vial-float {
+  0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-20px) rotate(calc(var(--rot, 0deg) + 3deg)); }
+}
+
+/* DNA strand */
+.dna-strand {
+  position: absolute;
+  top: -4%;
+  right: 14%;
+  width: 140px;
+  height: 80%;
+  color: rgba(66, 245, 200, 0.35);
+  opacity: 0.12;
+  animation: dna-sway 22s ease-in-out infinite alternate;
+}
+
+.dna-strand svg { width: 100%; height: 100%; }
+
+@keyframes dna-sway {
+  from { transform: translateY(-10px) rotate(-1.5deg); }
+  to { transform: translateY(14px) rotate(1.5deg); }
+}
+
+/* Syringe trail */
+.syringe-mark {
+  position: absolute;
+  left: -40px;
+  bottom: 9%;
+  width: 260px;
+  color: rgba(8, 145, 178, 0.55);
+  opacity: 0.08;
+  transform: rotate(-6deg);
+  animation: none;
+}
+
+.syringe-mark svg { width: 100%; height: auto; }
+
+@keyframes syringe-drift {
+  from { transform: translateX(0) rotate(-6deg); }
+  to { transform: translateX(42px) rotate(-4deg); }
+}
+
+/* Molecule orbit */
+.molecule-mark {
+  position: absolute;
+  right: -60px;
+  bottom: 4%;
+  width: 240px;
+  color: rgba(181, 140, 255, 0.45);
+  opacity: 0.09;
+  animation: none;
+}
+
+.molecule-mark svg { width: 100%; height: auto; }
+
+@keyframes molecule-spin { to { transform: rotate(360deg); } }
+
+/* ------------------------------------------------------------------ responsive */
+
+@media (max-width: 1080px) {
+  .vial-mint { left: 2%; opacity: 0.12; }
+  .vial-gold, .dna-strand { display: none; }
+  .syringe-mark { opacity: 0.06; }
+}
+
+@media (max-width: 760px) {
+  .floating-vial, .molecule-mark, .syringe-mark { display: none; }
+  .bg-grid { background-size: 48px 48px; opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-grid, .bg-glow-a, .bg-glow-b, .bg-glow-c,
+  .floating-vial, .dna-strand, .syringe-mark, .molecule-mark {
+    animation: none !important;
+  }
+}

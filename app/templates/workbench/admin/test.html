@@ -1,0 +1,96 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}Testing Dataset{% endblock %}
+{% set active_title = "Testing Dataset" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>Testing Dataset</h1>
+    <p class="muted">Evaluate stored trained models on a fresh held-out split of their dataset. Each evaluation re-scores Accuracy Result (Acc_result), Confusion Matrix (CM), and Classification Report (CLS_report).</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/admin/results">View Results →</a>
+</div>
+
+<div class="wb-panel mb-3">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Run Validation Test on Fresh Data Split</h2></div>
+  <div class="wb-panel-body">
+    {% if trainings %}
+      <form method="post" action="/admin/test" class="wb-form-grid wb-async" aria-label="Evaluate trained run on fresh split">
+        <input type="hidden" name="csrf_token" value="{{ wb_csrf }}">
+        <div class="wb-field wb-span-2">
+          <label for="training_id">Select Trained Model to Test</label>
+          <select id="training_id" name="training_id" required aria-label="Trained run">
+            {% for row in trainings %}
+              <option value="{{ row.id }}">
+                #{{ row.id }} · {{ row.model_label }} (ALG) · {{ row.dataset_name }} · Validation Acc: {{ "%.1f" % (row.accuracy * 100) if row.accuracy is not none else "—" }}%
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="wb-field">
+          <label for="seed">New Evaluation Random Seed</label>
+          <input id="seed" name="seed" type="number" min="1" max="9999" value="123" style="font-family:var(--font-mono)">
+        </div>
+        <div class="wb-field wb-span-2" style="margin-top:0.5rem">
+          <button class="wb-btn wb-btn-primary wb-btn-sm" type="submit" style="padding:0.6rem 1.4rem">
+            Execute Evaluation on Fresh Split
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <div class="text-center" style="padding: 2.5rem 1rem">
+        <p class="muted">No trained models found. Train a model first to run validation tests.</p>
+        <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/train">Train a Model Now →</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if trainings %}
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Trained Models Status & Current Validation Accuracies</h2></div>
+  <div class="wb-panel-body">
+    <div class="wb-table-wrap">
+      <table class="wb-table">
+        <thead>
+          <tr>
+            <th>Run</th>
+            <th>Algorithm (ALG)</th>
+            <th>Dataset</th>
+            <th class="num">Acc_result</th>
+            <th class="num">Correct / Total</th>
+            <th>Trained At</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in trainings %}
+            <tr>
+              <td class="mono-strong">#{{ row.id }}</td>
+              <td><strong>{{ row.model_label }}</strong></td>
+              <td class="muted">{{ row.dataset_name }}</td>
+              <td class="num">
+                {% if row.accuracy is not none %}
+                  <span class="badge" style="background:var(--wb-ok-soft); color:var(--wb-ok); font-weight:700">
+                    {{ "%.1f" | format(row.accuracy * 100) }}%
+                  </span>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </td>
+              <td class="num mono">{{ row.accuracy_count }} / {{ row.total_count }}</td>
+              <td class="muted">{{ row.trained_at }}</td>
+              <td style="display:flex; gap:0.4rem">
+                <a class="wb-btn wb-btn-sm" href="/admin/results?id={{ row.id }}" style="font-size:0.75rem; padding:0.2rem 0.5rem">Results</a>
+                <a class="wb-btn wb-btn-sm" href="/admin/graphs?id={{ row.id }}" style="font-size:0.75rem; padding:0.2rem 0.5rem">Graphs</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,234 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}View Results (ALG = Acc_result, CM, CLS_report){% endblock %}
+{% set active_title = "View Results" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View Results</h1>
+    <p class="muted">Algorithm Performance Evaluation — Accuracy Result (Acc_result), Confusion Matrix (CM), and Classification Report (CLS_report).</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/admin/graphs">View Graphs (CM, Acc Graphs) →</a>
+</div>
+
+{% if trainings %}
+  <!-- All Algorithms Performance Summary Table (ALG = Acc_result, CM, CLS_report) -->
+  <div class="wb-panel mb-3">
+    <div class="wb-panel-head">
+      <h2 class="wb-panel-title">Algorithms Benchmark Summary (ALG = Acc_result, CM, CLS_report)</h2>
+      <span class="wb-count-pill">{{ trainings|length }} Model Runs</span>
+    </div>
+    <div class="wb-table-wrap">
+      <table class="wb-table">
+        <thead>
+          <tr>
+            <th>Run</th>
+            <th>Algorithm (ALG)</th>
+            <th>Dataset</th>
+            <th class="num">Acc_result</th>
+            <th class="num">CM (Correct / Total)</th>
+            <th class="num">Precision (Macro)</th>
+            <th class="num">Recall (Macro)</th>
+            <th class="num">F1-Score (Macro)</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in trainings %}
+            <tr {% if training and training.id == row.id %}style="background: var(--accent-soft)"{% endif %}>
+              <td class="mono-strong">#{{ row.id }}</td>
+              <td><strong>{{ row.model_label }}</strong></td>
+              <td class="muted">{{ row.dataset_name }}</td>
+              <td class="num">
+                {% if row.accuracy is not none %}
+                  <span class="badge" style="background:var(--wb-ok-soft); color:var(--wb-ok); font-weight:700">
+                    {{ "%.1f" | format(row.accuracy * 100) }}%
+                  </span>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </td>
+              <td class="num mono">{{ row.accuracy_count }} / {{ row.total_count }}</td>
+              <td class="num mono">{{ "%.3f" | format(row.precision | float) if row.precision is not none else "—" }}</td>
+              <td class="num mono">{{ "%.3f" | format(row.recall | float) if row.recall is not none else "—" }}</td>
+              <td class="num mono">{{ "%.3f" | format(row.f1 | float) if row.f1 is not none else "—" }}</td>
+              <td>
+                <a class="wb-btn wb-btn-sm" href="/admin/results?id={{ row.id }}" style="padding:0.2rem 0.6rem; font-size:0.75rem">Inspect Details</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Run Selector -->
+  <div class="wb-panel mb-3">
+    <div class="wb-panel-head"><h2 class="wb-panel-title">Inspect Specific Algorithm Evaluation</h2></div>
+    <div class="wb-panel-body">
+      <form method="get" class="wb-form-grid" action="/admin/results" aria-label="Select run">
+        <div class="wb-field wb-span-2">
+          <label for="run_id">Select Trained Algorithm Run</label>
+          <select id="run_id" name="id" onchange="this.form.submit()" aria-label="Run">
+            {% for row in trainings %}
+              <option value="{{ row.id }}" {% if training and training.id == row.id %}selected{% endif %}>
+                #{{ row.id }} · {{ row.model_label }} (ALG) · {{ row.dataset_name }} · Acc_result: {{ "%.1f" % (row.accuracy * 100) if row.accuracy is not none else "—" }}%
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endif %}
+
+{% if training %}
+  <!-- Detailed Inspection Card -->
+  <div class="wb-panel">
+    <div class="wb-panel-head">
+      <h2 class="wb-panel-title">Deep Dive: Run #{{ training.id }} — {{ training.model_label }} (ALG)</h2>
+      <a class="wb-btn wb-btn-sm" href="/admin/graphs?id={{ training.id }}">View Graphs for this ALG →</a>
+    </div>
+    <div class="wb-panel-body">
+      <!-- High Impact Metric Strip -->
+      <div class="wb-status-grid" style="margin-bottom: 1.5rem">
+        <div class="wb-status-item">Algorithm (ALG)<br><span class="mono-strong" style="color:var(--accent)">{{ training.model_label }}</span></div>
+        <div class="wb-status-item">Accuracy Result (Acc_result)<br><span class="mono-strong" style="font-size:1.2rem; color:var(--wb-ok)">{{ "%.2f" | format((training.accuracy or 0) * 100) }}%</span></div>
+        <div class="wb-status-item">Confusion Matrix (CM) Hits<br><span class="mono-strong">{{ training.accuracy_count }} of {{ training.total_count }} correct</span></div>
+        <div class="wb-status-item">Dataset<br><span class="mono-strong">{{ training.dataset_name }}</span></div>
+        <div class="wb-status-item">Target Feature<br><span class="mono-strong">{{ training.target }}</span></div>
+        <div class="wb-status-item">Validation Split<br><span class="mono">{{ (training.test_size * 100) | round(0) | int }}% test / seed {{ training.split_seed }}</span></div>
+        <div class="wb-status-item">Trained At<br><span class="mono">{{ training.trained_at }}</span></div>
+      </div>
+
+      <!-- Classification Report (CLS_report) -->
+      <div style="margin-top: 1.5rem">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.6rem">
+          <h3 style="margin:0">Classification Report (CLS_report)</h3>
+          <span class="muted" style="font-size:0.8rem">Precision, Recall, F1-Score & Support</span>
+        </div>
+        <div class="wb-table-wrap">
+          <table class="wb-table">
+            <thead>
+              <tr>
+                <th class="mono-strong">Class Category</th>
+                <th class="num">Precision</th>
+                <th class="num">Recall</th>
+                <th class="num">F1-Score</th>
+                <th class="num">Support</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for key, row in report.items() %}
+                {% if key not in ('accuracy', 'macro avg', 'weighted avg', 'micro avg') and row is mapping %}
+                  <tr>
+                    <td><strong class="mono">{{ key }}</strong></td>
+                    <td class="num mono">{{ "%.3f" | format(row.precision | float) if row.precision is not none }}</td>
+                    <td class="num mono">{{ "%.3f" | format(row.recall | float) if row.recall is not none }}</td>
+                    <td class="num mono">{{ "%.3f" | format(row['f1-score'] | float) if row['f1-score'] is not none }}</td>
+                    <td class="num mono">{{ row.support }}</td>
+                  </tr>
+                {% endif %}
+              {% endfor %}
+              {% if 'macro avg' in report and report['macro avg'] is mapping %}
+                <tr style="background:var(--wb-surface-2); font-weight:700">
+                  <td>Macro Average</td>
+                  <td class="num mono">{{ "%.3f" | format(report['macro avg'].precision | float) }}</td>
+                  <td class="num mono">{{ "%.3f" | format(report['macro avg'].recall | float) }}</td>
+                  <td class="num mono">{{ "%.3f" | format(report['macro avg']['f1-score'] | float) }}</td>
+                  <td class="num mono">{{ report['macro avg'].support }}</td>
+                </tr>
+              {% endif %}
+              {% if 'weighted avg' in report and report['weighted avg'] is mapping %}
+                <tr style="background:var(--wb-surface-2); font-weight:700">
+                  <td>Weighted Average</td>
+                  <td class="num mono">{{ "%.3f" | format(report['weighted avg'].precision | float) }}</td>
+                  <td class="num mono">{{ "%.3f" | format(report['weighted avg'].recall | float) }}</td>
+                  <td class="num mono">{{ "%.3f" | format(report['weighted avg']['f1-score'] | float) }}</td>
+                  <td class="num mono">{{ report['weighted avg'].support }}</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Confusion Matrix (CM) Heatmap & Numerical Breakdown -->
+      <div style="margin-top: 2rem">
+        <h3>Confusion Matrix (CM) Heatmap & Class Breakdown</h3>
+        <div class="wb-grid-2" style="align-items:start; gap:1.5rem">
+          <div>
+            <h4 class="muted" style="margin-top:0">Interactive CM Heatmap</h4>
+            {% if cm %}
+              <div style="background:var(--wb-surface-2); border:1px solid var(--wb-border); border-radius:10px; padding:1rem; position:relative; width:100%">
+                <canvas id="cmChart-{{ training.id }}" class="wb-chart-canvas-wrap" width="360" height="260"
+                        aria-label="Confusion matrix for run {{ training.id }}: {{ classes|join(', ') }}"></canvas>
+              </div>
+              <script type="module">
+                import { matrixChart } from "{{ url_for('static', filename='js/core/charts.js') }}";
+                const data = {{ cm | tojson }};
+                const classes = {{ classes | tojson }};
+                matrixChart(document.getElementById("cmChart-{{ training.id }}"), {
+                  matrix: data,
+                  rowLabels: classes,
+                  colLabels: classes,
+                  color: "#0891b2",
+                  showValues: true,
+                });
+              </script>
+            {% else %}
+              <p class="muted">No confusion matrix stored for this run.</p>
+            {% endif %}
+          </div>
+
+          <div>
+            <h4 class="muted" style="margin-top:0">Numerical Matrix (Rows = Actual, Cols = Predicted)</h4>
+            {% if cm and classes %}
+              <div class="wb-table-wrap">
+                <table class="wb-table" style="text-align:center">
+                  <thead>
+                    <tr>
+                      <th style="text-align:left">True \ Pred</th>
+                      {% for c in classes %}
+                        <th class="num">{{ c }}</th>
+                      {% endfor %}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for row in cm %}
+                      {% set row_idx = loop.index0 %}
+                      <tr>
+                        <td style="text-align:left; font-weight:700" class="mono">{{ classes[row_idx] if row_idx < classes|length else loop.index }}</td>
+                        {% for cell in row %}
+                          {% set col_idx = loop.index0 %}
+                          <td class="num mono" {% if row_idx == col_idx %}style="background:var(--wb-ok-soft); font-weight:800; color:var(--wb-ok)"{% endif %}>
+                            {{ cell }}
+                          </td>
+                        {% endfor %}
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              <p class="muted" style="font-size:0.75rem; margin-top:0.5rem">Highlighted diagonal cells represent correctly predicted observations (True Positives / True Negatives).</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+{% else %}
+  <div class="wb-panel">
+    <div class="wb-panel-body text-center" style="padding: 3rem 1rem">
+      <div class="wb-empty-icon" style="display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:50%; background:var(--wb-panel-alt); color:var(--wb-accent); margin-bottom: 0.75rem">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      </div>
+      <h2>No Training Runs Evaluated Yet</h2>
+      <p class="muted">Train an algorithm on a dataset to compute Accuracy (Acc_result), Confusion Matrix (CM), and Classification Report (CLS_report).</p>
+      <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/train">Train an Algorithm Now →</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

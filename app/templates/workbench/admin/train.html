@@ -1,0 +1,87 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}Training Dataset{% endblock %}
+{% set active_title = "Training Dataset" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>Training Dataset</h1>
+    <p class="muted">Fit classification algorithms (Random Forest, Gradient Boosting, Decision Tree, Logistic Regression, SVM) on pre-processed training partitions. Evaluation computes Accuracy, Confusion Matrix, and Classification Report.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/admin/results">View Results →</a>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Model Training & Algorithm Benchmark Configuration</h2></div>
+  <div class="wb-panel-body">
+    {% if datasets %}
+      <form class="wb-form-grid wb-async" action="/admin/train" method="post" aria-label="Train a model">
+        <input type="hidden" name="csrf_token" value="{{ wb_csrf }}">
+        
+        <div class="wb-field wb-span-2">
+          <label for="dataset_id">Select Dataset for Training</label>
+          <select id="dataset_id" name="dataset_id" required aria-label="Dataset">
+            <option value="">— select dataset —</option>
+            {% for row in datasets %}
+              <option value="{{ row.id }}" {% if request.query_params.get('dataset_id')|int == row.id %}selected{% endif %}>
+                #{{ row.id }} · {{ row.name }} ({{ row.rows_count }} observations · Target: {{ row.target or 'target' }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="wb-field wb-span-2">
+          <label>Algorithm Selection (ALG)</label>
+          <div class="wb-radio-cards" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.25rem">
+            {% for model in models %}
+              <label class="wb-radio-card" style="border: 1px solid var(--wb-border); border-radius: 8px; padding: 0.75rem 1rem; cursor: pointer; display: flex; align-items: flex-start; gap: 0.6rem; background: var(--wb-surface-2)">
+                <input type="radio" name="model" value="{{ model.key }}" {% if model.key == default_model %}checked{% endif %} style="margin-top: 0.2rem">
+                <div>
+                  <div style="font-weight: 700; font-size: 0.88rem">{{ model.label }}</div>
+                  <div class="muted" style="font-size: 0.72rem; margin-top: 0.2rem">{{ model.key }}</div>
+                </div>
+              </label>
+            {% endfor %}
+            
+            <label class="wb-radio-card" style="border: 1px solid var(--accent); border-radius: 8px; padding: 0.75rem 1rem; cursor: pointer; display: flex; align-items: flex-start; gap: 0.6rem; background: var(--accent-soft)">
+              <input type="radio" name="model" value="all" style="margin-top: 0.2rem">
+              <div>
+                <div style="font-weight: 800; font-size: 0.88rem; color: var(--accent)">Train All 5 Algorithms</div>
+                <div class="muted" style="font-size: 0.72rem; margin-top: 0.2rem">Batch benchmark comparison</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="wb-field">
+          <label for="test_size">Validation Test Split Ratio</label>
+          <select id="test_size" name="test_size">
+            <option value="0.1">10% Test / 90% Train</option>
+            <option value="0.2" selected>20% Test / 80% Train</option>
+            <option value="0.25">25% Test / 75% Train</option>
+            <option value="0.3">30% Test / 70% Train</option>
+            <option value="0.4">40% Test / 60% Train</option>
+          </select>
+        </div>
+
+        <div class="wb-field">
+          <label for="seed">Stratified Random Seed</label>
+          <input id="seed" name="seed" type="number" min="1" max="9999" value="42" style="font-family: var(--font-mono)">
+        </div>
+
+        <div class="wb-field wb-span-2" style="margin-top: 0.75rem">
+          <button class="wb-btn wb-btn-primary wb-btn-sm" type="submit" id="trainSubmitBtn">
+            <span>Execute Training Run</span>
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <div class="text-center" style="padding: 2.5rem 1rem">
+        <p class="muted">No datasets available. Please upload a dataset first.</p>
+        <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/upload">Upload Dataset Now</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

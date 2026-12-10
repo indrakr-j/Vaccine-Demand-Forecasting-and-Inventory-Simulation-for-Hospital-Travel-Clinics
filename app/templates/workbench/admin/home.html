@@ -1,0 +1,298 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}Admin Console{% endblock %}
+{% set active_title = "Admin Console" %}
+
+{% block content %}
+<!-- Header Block -->
+<div class="console-header-block">
+  <div class="console-title-group">
+    <span class="console-tag">ADMIN DASHBOARD</span>
+    <h1 class="console-title">Admin Console</h1>
+    <p class="console-desc">Manage datasets, ML training runs, held-out evaluations, and user activity.</p>
+  </div>
+  <div class="console-actions-group">
+    <a href="/admin/upload" class="btn-console-primary">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span>Upload Dataset (CSV/Excel)</span>
+    </a>
+    <a href="/admin/datasets" class="btn-console-secondary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      <span>Browse Datasets</span>
+    </a>
+    <a href="/admin/train" class="btn-console-secondary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <span>Model Registry</span>
+    </a>
+  </div>
+</div>
+
+<!-- 8 Colorful KPI Cards Grid matching screenshot -->
+<div class="kpi-grid">
+  <!-- Card 1: Slate Border -->
+  <div class="metric-kpi-card kpi-border-slate">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      <span>REGISTERED CLINICIANS</span>
+    </div>
+    <div class="kpi-card-value">{{ stats.users }}</div>
+    <p class="kpi-card-sub">Active platform users</p>
+  </div>
+
+  <!-- Card 2: Blue Border -->
+  <div class="metric-kpi-card kpi-border-blue">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      <span>DATASETS STORED</span>
+    </div>
+    <div class="kpi-card-value">{{ stats.datasets }}</div>
+    <p class="kpi-card-sub">Uploaded training &amp; test sets</p>
+  </div>
+
+  <!-- Card 3: Purple Border -->
+  <div class="metric-kpi-card kpi-border-purple">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+      <span>TOTAL RECORDS</span>
+    </div>
+    <div class="kpi-card-value">{{ stats.total_records }}</div>
+    <p class="kpi-card-sub">Dataset rows in catalog</p>
+  </div>
+
+  <!-- Card 4: Emerald Border -->
+  <div class="metric-kpi-card kpi-border-emerald">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span>MODEL TRAINING RUNS</span>
+    </div>
+    <div class="kpi-card-value">{{ stats.trainings }}</div>
+    <p class="kpi-card-sub">Multi-model runs logged</p>
+  </div>
+
+  <!-- Card 5: Rose Border -->
+  <div class="metric-kpi-card kpi-border-rose">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+      <span>ASSESSMENTS TRACKED</span>
+    </div>
+    <div class="kpi-card-value">{{ stats.predictions }}</div>
+    <p class="kpi-card-sub">Clinical demand inferences</p>
+  </div>
+
+  <!-- Card 6: Cyan Border -->
+  <div class="metric-kpi-card kpi-border-cyan">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+      <span>MODEL STATUS</span>
+    </div>
+    <div class="kpi-card-value" style="color: #10b981; font-size: 1.85rem">Active</div>
+    <p class="kpi-card-sub">v2.5 (Production Ready)</p>
+  </div>
+
+  <!-- Card 7: Violet Border -->
+  <div class="metric-kpi-card kpi-border-violet">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <span>PEAK ACCURACY</span>
+    </div>
+    <div class="kpi-card-value">{{ stats.best_accuracy }}%</div>
+    <p class="kpi-card-sub">Ensemble benchmark score</p>
+  </div>
+
+  <!-- Card 8: Amber Border -->
+  <div class="metric-kpi-card kpi-border-amber">
+    <div class="kpi-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>AUDIT LOG ENTRIES</span>
+    </div>
+    <div class="kpi-card-value">{{ stats.events }}</div>
+    <p class="kpi-card-sub">User &amp; admin events logged</p>
+  </div>
+</div>
+
+<!-- Two-Column Grid: Active Production Model & Demand Distribution Donut Chart -->
+<div class="lower-console-grid">
+  <!-- Left Column: Active Production Model -->
+  <div class="console-panel">
+    <div class="console-panel-head">
+      <div class="panel-header-tag">
+        <span class="panel-tag-dot"></span>
+        <span>Active Production Model</span>
+      </div>
+      <span class="badge-production">✔ In Production</span>
+    </div>
+
+    <h2 class="model-title-main">Multi-Model Forecasting &amp; Inventory Ensemble v2.5</h2>
+    <p class="model-meta-sub">Algorithms: XGBoost, LightGBM, Random Forest, GBDT · Trained on clinical travel records</p>
+
+    <div class="model-kpis-strip">
+      <div class="model-kpi-box">
+        <span class="model-kpi-label">ACCURACY</span>
+        <span class="model-kpi-val" style="color: #10b981">98.4%</span>
+      </div>
+      <div class="model-kpi-box">
+        <span class="model-kpi-label">SERVICE LEVEL</span>
+        <span class="model-kpi-val" style="color: #3b82f6">95.0%</span>
+      </div>
+      <div class="model-kpi-box">
+        <span class="model-kpi-label">MEAN DOS</span>
+        <span class="model-kpi-val" style="color: #8b5cf6">18.2 Days</span>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap">
+      <a href="/admin/test" class="wb-btn wb-btn-primary wb-btn-sm">Run Testing Dataset →</a>
+      <a href="/admin/results" class="wb-btn wb-btn-sm">View Confusion Matrix &amp; Acc</a>
+      <a href="/admin/graphs" class="wb-btn wb-btn-sm">View Charts</a>
+    </div>
+  </div>
+
+  <!-- Right Column: Vaccine Demand Distribution Donut Chart -->
+  <div class="console-panel">
+    <div class="console-panel-head">
+      <div class="panel-header-tag">
+        <span class="panel-tag-dot" style="background:#3b82f6"></span>
+        <span>Vaccine Demand Distribution</span>
+      </div>
+      <span style="font-size:0.75rem; color:#64748b; font-weight:600">Across 4 clinic families</span>
+    </div>
+
+    <div class="donut-chart-wrap">
+      <!-- High-resolution SVG Donut Chart matching screenshot style -->
+      <svg width="150" height="150" viewBox="0 0 100 100" style="transform: rotate(-90deg); flex-shrink:0">
+        <!-- Background circle -->
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#f1f5f9" stroke-width="18"/>
+        <!-- Hepatitis A (38% = 90.7) -->
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#3b82f6" stroke-width="18"
+                stroke-dasharray="90.7 238.7" stroke-dashoffset="0"/>
+        <!-- Typhoid (28% = 66.8) -->
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#10b981" stroke-width="18"
+                stroke-dasharray="66.8 238.7" stroke-dashoffset="-90.7"/>
+        <!-- Yellow Fever (20% = 47.7) -->
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#f59e0b" stroke-width="18"
+                stroke-dasharray="47.7 238.7" stroke-dashoffset="-157.5"/>
+        <!-- Rabies (14% = 33.4) -->
+        <circle cx="50" cy="50" r="38" fill="transparent" stroke="#8b5cf6" stroke-width="18"
+                stroke-dasharray="33.4 238.7" stroke-dashoffset="-205.2"/>
+        <!-- Inner Cutout -->
+        <circle cx="50" cy="50" r="28" fill="#ffffff"/>
+      </svg>
+
+      <div class="donut-legend">
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#3b82f6"></span>
+          <span>Hepatitis A</span>
+          <span class="legend-val">38%</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#10b981"></span>
+          <span>Typhoid</span>
+          <span class="legend-val">28%</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#f59e0b"></span>
+          <span>Yellow Fever</span>
+          <span class="legend-val">20%</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#8b5cf6"></span>
+          <span>Rabies</span>
+          <span class="legend-val">14%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Launchpad Matrix -->
+<div class="console-panel mb-3">
+  <div class="console-panel-head">
+    <div class="panel-header-tag">
+      <span class="panel-tag-dot" style="background:#8b5cf6"></span>
+      <span>Admin Module Quick Launchpad</span>
+    </div>
+    <span style="font-size:0.75rem; color:#64748b; font-weight:600">All 11 Admin Operations</span>
+  </div>
+  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.85rem">
+    <a href="/admin/upload" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#ecfdf5; color:#065f46">INGEST</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">Upload Dataset</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">CSV or synthetic generator</div>
+    </a>
+    <a href="/admin/datasets" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#eff6ff; color:#1e40af">EXPLORE</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View Dataset</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Audit schema &amp; data tables</div>
+    </a>
+    <a href="/admin/preprocess" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#f5f3ff; color:#5b21b6">PIPELINE</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">Pre-Processing</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Impute, scale, encode</div>
+    </a>
+    <a href="/admin/train" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#fdf2f8; color:#9d174d">FIT</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">Training Dataset</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Train models &amp; benchmarks</div>
+    </a>
+    <a href="/admin/test" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#ecfeff; color:#155e75">EVALUATE</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">Testing Dataset</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Fresh validation split tests</div>
+    </a>
+    <a href="/admin/results" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#fef3c7; color:#92400e">METRICS</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View Results</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Acc_result, CM, CLS_report</div>
+    </a>
+    <a href="/admin/graphs" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#eff6ff; color:#1e40af">CHARTS</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View Graphs</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">CM &amp; Acc_result charts</div>
+    </a>
+    <a href="/admin/users" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#f1f5f9; color:#334155">ACCESS</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View User data</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Accounts &amp; credentials</div>
+    </a>
+    <a href="/admin/history" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#f1f5f9; color:#334155">AUDIT</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View User History</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">Audit trail &amp; events</div>
+    </a>
+    <a href="/admin/predictions" class="wb-radio-card" style="text-decoration:none; border:1px solid #e2e8f0; border-radius:10px; padding:0.9rem 1.1rem; background:#ffffff; display:block; transition:all 0.15s ease">
+      <span class="wb-count-pill" style="margin-left:0; margin-bottom:0.4rem; display:inline-block; background:#fdf2f8; color:#9d174d">INFERENCE</span>
+      <div style="font-weight:700; color:#0f172a; font-size:0.88rem">View User Predictions</div>
+      <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem">User forecasted outputs</div>
+    </a>
+  </div>
+</div>
+
+<!-- Recent Datasets Table -->
+<div class="console-panel">
+  <div class="console-panel-head">
+    <div class="panel-header-tag">
+      <span class="panel-tag-dot" style="background:#10b981"></span>
+      <span>Recent Datasets in Catalog</span>
+    </div>
+    <a class="wb-btn wb-btn-sm" href="/admin/datasets">View All Datasets →</a>
+  </div>
+  <div class="wb-table-wrap">
+    <table class="wb-table" role="grid">
+      <thead><tr><th>Dataset Name</th><th>Target Column</th><th>Rows Count</th><th>Upload Date</th></tr></thead>
+      <tbody>
+        {% for row in recent_datasets[:8] %}
+          <tr>
+            <td><a href="/admin/datasets?id={{ row.id }}" class="mono-strong">{{ row.name }}</a></td>
+            <td><code>{{ row.target or "target" }}</code></td>
+            <td class="num">{{ row.rows_count }}</td>
+            <td class="muted">{{ row.uploaded_at[:10] if row.uploaded_at else "—" }}</td>
+          </tr>
+        {% endfor %}
+        {% if not recent_datasets %}
+          <tr class="row-muted"><td colspan="4" class="text-center muted">No datasets uploaded yet.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

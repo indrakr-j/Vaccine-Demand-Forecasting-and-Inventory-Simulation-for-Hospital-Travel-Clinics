@@ -1,0 +1,174 @@
+<section class="section shell" id="forecast" aria-labelledby="forecast-title">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker"><span>Step 01</span> · Paper §IV-A</p>
+      <h2 class="section-title" id="forecast-title">Demand forecasting</h2>
+      <p class="section-desc">
+        PACF-selected lags, causal rolling windows and known advance bookings feed
+        tuned gradient-boosting models. The last 90 days are held out chronologically
+        and forecast recursively, one day at a time.
+      </p>
+    </div>
+    <div class="section-meta">
+      <span class="pill pill-neutral" id="forecastSource">synthetic data</span>
+      <span class="pill pill-ok" id="forecastState"><span class="status-dot"></span>ready</span>
+    </div>
+  </div>
+
+  <form class="panel glass control-panel" id="forecastForm" autocomplete="off">
+    <div class="control-grid">
+      <label class="field">
+        <span class="field-label">Vaccine</span>
+        <span class="select-wrap">
+          <select id="forecastVaccine" name="vaccine">
+            {% for v in catalogue %}
+            <option
+              value="{{ v.code }}"
+              data-category="{{ v.category }}"
+              data-source="{{ data_meta[loop.index0].source if data_meta and data_meta|length > loop.index0 else 'Synthetic generator' }}"
+              {% if loop.first %}selected{% endif %}
+            >{{ v.name }}</option>
+            {% endfor %}
+          </select>
+        </span>
+        <span class="field-hint" id="forecastVaccineHint">{{ catalogue[0].category }}</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Horizon</span>
+        <span class="select-wrap">
+          <select id="forecastHorizon" name="horizon">
+            {% for h in [30, 60, 90, 120, 180] %}
+            <option value="{{ h }}" {% if h == platform.horizon %}selected{% endif %}>{{ h }} days</option>
+            {% endfor %}
+          </select>
+        </span>
+        <span class="field-hint">Held-out evaluation span</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Model family</span>
+        <span class="select-wrap">
+          <select id="forecastModel" name="model">
+            <option value="auto" selected>Auto-select</option>
+            <option value="xgboost">XGBoost</option>
+            <option value="lightgbm">LightGBM</option>
+          </select>
+        </span>
+        <span class="field-hint">Auto tunes both families</span>
+      </label>
+
+      <label class="field field-compact">
+        <span class="field-label">Optuna trials</span>
+        <input type="number" id="forecastTrials" name="trials" min="1" max="20" step="1" value="{{ config.DEFAULT_TRIALS }}" inputmode="numeric">
+        <span class="field-hint">3-fold time-series CV</span>
+      </label>
+
+      <div class="field field-action">
+        <span class="field-label">&nbsp;</span>
+        <button class="btn btn-primary" type="submit" id="forecastRun">
+          <span class="btn-label">Run forecast</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+        <span class="field-hint" id="forecastStatus">First run trains models; results cache for 5 minutes.</span>
+      </div>
+    </div>
+  </form>
+
+  <div class="metric-grid forecast-metrics" aria-label="Forecast accuracy summary">
+    <article class="metric-card glass">
+      <span class="metric-label">MAE</span>
+      <span class="metric-value" id="fcMae">—</span>
+      <span class="metric-sub">doses · hold-out span</span>
+    </article>
+    <article class="metric-card glass">
+      <span class="metric-label">MCAPE</span>
+      <span class="metric-value" id="fcMcape">—</span>
+      <span class="metric-sub" id="fcMcapeSub">lead-time windows</span>
+    </article>
+    <article class="metric-card glass">
+      <span class="metric-label">RMSE</span>
+      <span class="metric-value" id="fcRmse">—</span>
+      <span class="metric-sub">doses · quadratic penalty</span>
+    </article>
+    <article class="metric-card glass accent">
+      <span class="metric-label">Selected model</span>
+      <span class="metric-value metric-value-sm" id="fcModel">—</span>
+      <span class="metric-sub" id="fcModelSub">Optuna-tuned</span>
+    </article>
+  </div>
+
+  <div class="panel glass chart-panel">
+    <div class="panel-head">
+      <div>
+        <h3 class="panel-title">Forecast vs. observed demand</h3>
+        <p class="panel-sub" id="forecastChartSub">Run a forecast to populate the recursive hold-out curve.</p>
+      </div>
+      <span class="pill pill-neutral" id="forecastCached">—</span>
+    </div>
+    <div class="chart-frame chart-tall">
+      <canvas id="forecastChart" role="img" aria-label="Forecast versus observed vaccine demand chart"></canvas>
+      <div class="chart-empty is-visible" id="forecastEmpty">
+        <span class="chart-empty-icon" aria-hidden="true">◌</span>
+        <span>Baseline forecast not loaded yet.</span>
+        <span class="chart-empty-hint">Run the forecast to train and evaluate the models.</span>
+      </div>
+    </div>
+    <div class="chart-foot">
+      <span class="legend-swatch" style="--swatch:#42f5c8"></span><span>Observed</span>
+      <span class="legend-swatch" style="--swatch:#7be0ff"></span><span>Recursive forecast</span>
+      <span class="legend-swatch legend-band" style="--swatch:rgba(123,224,255,.16)"></span><span>5–95% residual band</span>
+      <span class="chart-foot-note" id="forecastSplitNote"></span>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="panel glass">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Residual distribution</h3>
+          <p class="panel-sub">Out-of-fold rolling-origin errors · Eq. (3)</p>
+        </div>
+        <span class="pill pill-neutral" id="residualCount">—</span>
+      </div>
+      <div class="chart-frame chart-medium">
+        <canvas id="residualChart" role="img" aria-label="Histogram of out-of-fold forecast residuals"></canvas>
+        <div class="chart-empty is-visible" id="residualEmpty">
+          <span class="chart-empty-icon" aria-hidden="true">▥</span>
+          <span>Residual sample appears after a forecast run.</span>
+        </div>
+      </div>
+      <div class="mini-stats" id="residualStats"></div>
+    </div>
+
+    <div class="panel glass">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Model benchmark</h3>
+          <p class="panel-sub">Same hold-out span · same recursive protocol</p>
+        </div>
+        <span class="pill pill-neutral">MAE / MCAPE</span>
+      </div>
+      <div class="table-wrap table-compact">
+        <table class="data-table" aria-label="Model benchmark table">
+          <thead>
+            <tr><th>Model</th><th class="num">MAE</th><th class="num">MCAPE</th><th>Status</th></tr>
+          </thead>
+          <tbody id="benchmarkBody">
+            <tr class="table-empty-row"><td colspan="4">Run a forecast to benchmark model families.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="feature-strip">
+        <span class="feature-strip-label">Features</span>
+        <div class="chips" id="featureChips">
+          <span class="chip chip-muted">PACF lags</span>
+          <span class="chip chip-muted">Rolling windows</span>
+          <span class="chip chip-muted">Calendar</span>
+          <span class="chip chip-muted">Bookings</span>
+        </div>
+      </div>
+      <p class="panel-foot" id="tuningNote">Optuna TPE minimizes MAE across three chronological folds.</p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf9f5">
+  <meta name="description" content="A Data-Driven Framework for Vaccine Demand Forecasting and Inventory Simulation in a Hospital Travel Clinic — IEEE Transactions.">
+  <title>{% block title %}{{ platform.name }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pro.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/loader.css') }}">
+  <script type="module" src="{{ url_for('static', filename='js/core/theme.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/core/loader.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/background.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body
+  data-mc-iterations="{{ platform.mc_iterations }}"
+  data-default-horizon="{{ platform.horizon }}"
+  data-default-trials="{{ config.DEFAULT_TRIALS }}"
+  data-default-lead-time="{{ platform.lead_time }}"
+  data-target-days="{{ platform.target_days }}"
+  data-dmax="{{ platform.dmax }}"
+  data-theta="{{ platform.theta }}"
+  data-page="{{ page_id | default(request.url.path) }}"
+>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  {% include 'partials/_background.html' %}
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-container">
+      <a class="brand" href="{{ url_for('main.index') }}" aria-label="{{ platform.name }} home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M24 4 40 10v12.5C40 32 33.4 39.9 24 44 14.6 39.9 8 22.5V10L24 4Z" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M17 18h14M24 12v20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M17 29c2.4 3.8 4.8 6.2 7 8.4 2.2-2.2 4.6-4.6 7-8.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".55"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Vaccine Intelligence</span>
+          <span class="brand-pill">Hospital Travel Clinic</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation" id="mainNav">
+        <a href="{{ url_for('main.index') }}#overview" data-nav="overview">Overview</a>
+        <a href="{{ url_for('main.index') }}#vaccines" data-nav="vaccines">Vaccine Data</a>
+        <a href="{{ url_for('main.index') }}#methodology" data-nav="methodology">Methodology</a>
+        <a href="{{ url_for('main.index') }}#portals" data-nav="portals">Portals &amp; Logins</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="theme-toggle-btn" type="button" data-theme-toggle aria-pressed="false" title="Switch to dark mode">
+          <span data-theme-label>Dark</span>
+        </button>
+        {% if wb_user %}
+          {% if wb_user.role == 'admin' %}
+            <a href="/admin/" class="topbar-portal-btn topbar-admin-badge" title="Go to Admin Dashboard">
+              <span class="badge-role">ADMIN</span> {{ wb_user.email.split('@')[0] }}
+            </a>
+          {% else %}
+            <a href="/user/" class="topbar-portal-btn topbar-user-badge" title="Go to User Workspace">
+              <span class="badge-role">CLINICIAN</span> {{ wb_user.email.split('@')[0] }}
+            </a>
+          {% endif %}
+          <a href="/logout" class="topbar-auth-btn topbar-logout-btn" title="Sign out">Sign Out</a>
+        {% else %}
+          <a href="/user/login" class="btn-topbar-signin" title="Sign in to platform">
+            <span>Sign In</span>
+          </a>
+        {% endif %}
+
+        <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Toggle navigation" id="navToggle">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand-block">
+        <div class="footer-brand">
+          <span class="footer-logo-dot"></span>
+          {{ platform.name }}
+        </div>
+        <p class="footer-title">{{ platform.research_title }}</p>
+        <p class="footer-rights">{{ platform.rights_notice }}</p>
+      </div>
+      <div class="footer-meta">
+        <div class="footer-links-row">
+          <a href="#vaccines">Vaccines</a>
+          <a href="#methodology">Methodology</a>
+          <a href="/admin/login">Admin</a>
+          <a href="/user/login">Clinician</a>
+          <a href="/docs">API Docs</a>
+        </div>
+        <p class="footer-version">Build {{ platform.version }} · Python, FastAPI &amp; PostgreSQL</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-stack" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

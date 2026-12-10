@@ -1,0 +1,230 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}Pre-Processing{% endblock %}
+{% set active_title = "Pre-Processing" %}
+{% set dataset_id = dataset.id if dataset else None %}
+
+{% macro cols_grid(cols, cls) %}
+<div class="columns-list {% if cls %}{{ cls }}{% endif %}">
+  {% for col in cols %}
+  <span class="col-pill mono-strong">{{ col }}</span>
+  {% else %}
+  <span class="col-pill col-pill-muted" style="opacity:0.5">none</span>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>Pre-Processing</h1>
+    <p class="muted">Review, configure and persist data cleaning pipelines (imputation, standardization, one-hot
+      encoding, duplicate removal) applied during training and inference.</p>
+  </div>
+  {% if dataset %}
+  <div style="display:flex; gap:0.5rem">
+    <a class="wb-btn wb-btn-sm" href="/admin/datasets?id={{ dataset.id }}">View Dataset</a>
+    <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/train?dataset_id={{ dataset.id }}">Train Model →</a>
+  </div>
+  {% else %}
+  <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/upload">Upload Dataset</a>
+  {% endif %}
+</div>
+
+{% if datasets %}
+<div class="wb-panel" style="margin-bottom: 1.25rem">
+  <div class="wb-panel-head">
+    <h2 class="wb-panel-title">Active Dataset Selector</h2>
+  </div>
+  <div class="wb-panel-body">
+    <form method="get" action="/admin/preprocess" class="wb-form-grid">
+      <div class="wb-field wb-span-2">
+        <label for="dataset_select">Selected Dataset to Pre-Process</label>
+        <select id="dataset_select" name="id" onchange="this.form.submit()" aria-label="Select dataset">
+          {% for ds in datasets %}
+          <option value="{{ ds.id }}" {% if dataset and dataset.id==ds.id %}selected{% endif %}>
+            #{{ ds.id }} · {{ ds.name }} ({{ ds.rows_count }} rows · Target: {{ ds.target or 'target' }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if dataset and preview %}
+<div class="wb-panel">
+  <div class="wb-panel-head">
+    <h2 class="wb-panel-title">Column Schema & Quality Audit — <code>{{ dataset.name }}</code></h2>
+    <a class="wb-btn wb-btn-sm" href="/admin/train">Training Dataset →</a>
+  </div>
+  <div class="wb-panel-body">
+    <h3 class="mb-1">Numeric Features</h3>
+    {{ cols_grid(preview.numeric_columns, "mb-2") }}
+    <h3 class="mb-1">Categorical Features</h3>
+    {{ cols_grid(preview.categorical_columns, "mb-2") }}
+    <h3 class="mb-1">Target Column</h3>
+    {{ cols_grid([preview.target], "mb-2") }}
+    <h3 class="mb-1">Missing Value Diagnostic</h3>
+    <div class="wb-table-wrap">
+      <table class="wb-table">
+        <thead>
+          <tr>
+            <th>Feature Column</th>
+            <th>Missing Count</th>
+            <th>Diagnosis</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for col, cnt in preview.missing.items() %}
+          <tr>
+            <td class="mono-strong">{{ col }}</td>
+            <td class="num">{{ cnt }}</td>
+            <td>{% if cnt > 0 %}<span class="badge"
+                style="background:rgba(217,119,6,0.15); color:var(--wb-warn)">Requires Imputation</span>{% else %}<span
+                class="badge" style="background:var(--wb-ok-soft); color:var(--wb-ok)">Valid (0 missing)</span>{% endif
+              %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head">
+    <h2 class="wb-panel-title">Stored Pre-Processing Steps</h2>
+  </div>
+  <div class="wb-panel-body">
+    <form method="post" action="/admin/preprocess/{{ dataset.id }}" class="wb-form-grid"
+      aria-label="Save preprocessing steps">
+      <input type="hidden" name="csrf_token" value="{{ wb_csrf }}">
+      <div class="wb-field wb-span-2">
+        <label>Active Transformation Pipeline (Runs in order)</label>
+        <div class="preprocess-steps">
+          {% for step in steps %}
+          <div class="preprocess-step">
+            <span class="mono"><strong>Step {{ loop.index }}:</strong> {{ step.type | capitalize }}</span>
+            <span class="columns-list">
+              {% if step.type == "impute" %}<span class="col-pill">strategy: {{ step.strategy or "mean" }}</span>
+              {% elif step.type == "one_hot" %}<span class="col-pill">columns: {{ (step.columns or
+                preview.categorical_columns)|join(", ") }}</span>
+              {% elif step.type == "drop_columns" %}<span class="col-pill">drop: {{ (step.columns or [])|join(", ") or
+                "—" }}</span>
+              {% elif step.type == "drop_duplicates" %}<span class="col-pill">drop duplicates</span>
+              {% else %}<span class="col-pill">StandardScaler (zero mean, unit variance)</span>{% endif %}
+            </span>
+            <button class="preprocess-remove" type="button" data-remove="{{ loop.index }}"
+              title="Delete step">×</button>
+            <input type="hidden" name="step_{{ loop.index - 1 }}_type" value="{{ step.type }}">
+            {% if step.type == "impute" %}<input type="hidden" name="step_{{ loop.index - 1 }}_strategy"
+              value="{{ step.strategy or " mean" }}">{% endif %}
+            {% if step.type == "one_hot" %}
+            {% for col in (step.columns or preview.categorical_columns) %}
+            <input type="hidden" name="step_{{ loop.index - 1 }}_columns" value="{{ col }}">
+            {% endfor %}
+            {% endif %}
+            {% if step.type == "drop_columns" %}
+            {% for col in (step.columns or []) %}
+            <input type="hidden" name="step_{{ loop.index - 1 }}_columns" value="{{ col }}">
+            {% endfor %}
+            {% endif %}
+          </div>
+          {% endfor %}
+          {% if not steps %}<p class="muted">No transformation steps stored yet. Configure new steps below.</p>{% endif
+          %}
+        </div>
+      </div>
+
+      <div class="wb-field wb-span-2">
+        <label>Add New Transformation Step</label>
+        <div class="add-step-form">
+          <select id="newStepType" aria-label="Step type">
+            <option value="impute">Impute (Missing Values)</option>
+            <option value="standardize">Standardize (Z-Score Scaling)</option>
+            <option value="one_hot">One-Hot Encode (Categoricals)</option>
+            <option value="drop_duplicates">Drop Duplicate Rows</option>
+            <option value="drop_columns">Drop Unused Columns</option>
+          </select>
+          <select id="newStepStrategy" aria-label="Strategy">
+            <option value="mean">Mean (numerical)</option>
+            <option value="median">Median (skewed)</option>
+            <option value="most_frequent">Most Frequent (mode)</option>
+          </select>
+          <select id="newStepColumns" aria-label="Columns" multiple size="3">
+            {% for col in preview.categorical_columns %}<option value="{{ col }}">{{ col }} (categorical)</option>{%
+            endfor %}
+            {% for col in preview.numeric_columns %}<option value="{{ col }}">{{ col }} (numeric)</option>{% endfor %}
+          </select>
+          <button class="wb-btn wb-btn-sm" type="button" id="addStep">+ Append Step</button>
+        </div>
+      </div>
+
+      <div class="wb-field wb-span-2" style="margin-top: 0.75rem">
+        <button class="wb-btn wb-btn-primary wb-btn-sm" type="submit">Save Pre-Processing Pipeline</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="wb-panel">
+  <div class="wb-panel-body text-center" style="padding: 3.5rem 1.5rem">
+    <div class="wb-empty-icon"
+      style="display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:50%; background:var(--wb-panel-alt); color:var(--wb-accent); margin-bottom: 0.75rem">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+    </div>
+    <h2>No Datasets Available for Pre-Processing</h2>
+    <p class="muted" style="max-width: 480px; margin: 0 auto 1.5rem">Upload a CSV dataset or generate a synthetic
+      dataset to configure pre-processing steps.</p>
+    <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/upload">Upload Dataset Now</a>
+  </div>
+</div>
+{% endif %}
+
+<script>
+  // Dynamic step editor.
+  const stepsContainer = document.querySelector('.preprocess-steps');
+  let stepCount = {{ steps| length if steps else 0 }};
+  document.querySelector('#addStep')?.addEventListener('click', () => {
+    const type = document.getElementById('newStepType').value;
+    const strategy = document.getElementById('newStepStrategy').value;
+    const columns = [...document.getElementById('newStepColumns').selectedOptions].map(o => o.value);
+    const div = document.createElement('div');
+    div.className = 'preprocess-step';
+    div.innerHTML = `<span class="mono"><strong>Step ${stepCount + 1}:</strong> ${type}</span>
+      <span class="columns-list">${type === 'impute' ? `<span class="col-pill">strategy: ${strategy}</span>` :
+        type === 'drop_columns' ? (columns.length ? columns.map(c => `<span class="col-pill">${c}</span>`).join('') : `<span class="col-pill">none</span>`) :
+          type === 'one_hot' ? (columns.length ? columns.map(c => `<span class="col-pill">${c}</span>`).join('') : `<span class="col-pill">all</span>`) :
+            `<span class="col-pill">standardize</span>`}</span>`;
+    div.appendChild(document.createElement('input')).setAttribute('type', 'hidden');
+    div.querySelector('input').name = `step_${stepCount}_type`;
+    div.querySelector('input').value = type;
+    if (type === 'impute') {
+      const strat = document.createElement('input');
+      strat.type = 'hidden'; strat.name = `step_${stepCount}_strategy`; strat.value = strategy;
+      div.appendChild(strat);
+    }
+    if (type === 'one_hot' || type === 'drop_columns') {
+      columns.forEach((col) => {
+        const inp = document.createElement('input');
+        inp.type = 'hidden'; inp.name = `step_${stepCount}_columns`; inp.value = col;
+        div.appendChild(inp);
+      });
+    }
+    const remove = document.createElement('button');
+    remove.className = 'preprocess-remove'; remove.type = 'button'; remove.textContent = '×';
+    remove.addEventListener('click', () => div.remove());
+    div.appendChild(remove);
+    stepsContainer.appendChild(div);
+    stepCount += 1;
+  });
+  document.querySelectorAll('[data-remove]').forEach((btn) => btn.addEventListener('click', () => btn.closest('.preprocess-step').remove()));
+</script>
+{% endblock %}

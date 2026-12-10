@@ -1,0 +1,8 @@
+/* User-specific workbench styling (small overrides). */
+.wb-metric { flex: 0 1 220px; }
+
+.table-actions { display: flex; gap: 0.5rem; }
+.table-actions + .table-actions { margin-top: 0.5rem; }
+
+.badge.wb-badge-ok { background: var(--wb-ok-soft); color: var(--wb-ok); }
+.badge.wb-badge-warn { background: rgba(217, 119, 6, 0.14); color: var(--wb-warn); }

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Admin console · {{ platform.name }}{% endblock %}
+
+{% block content %}
+<section class="hero admin-hero shell" aria-labelledby="admin-title">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Operations · Dataset control</p>
+    <h1 id="admin-title">Admin <span class="gradient-text">console</span></h1>
+    <p class="hero-research-title">{{ platform.research_title }}</p>
+    <p class="hero-desc">
+      Replace a synthetic series with clinic data, reset to the research baseline,
+      and clear trained-model or response caches. Uploads are validated, audited in
+      PostgreSQL and fingerprinted for automatic cache invalidation.
+    </p>
+    <p class="research-notice">{{ platform.rights_notice }}</p>
+  </div>
+  <div class="hero-side admin-side">
+    <div class="pipeline-card glass">
+      <div class="pipeline-head">
+        <span class="mono">admin.session</span>
+        <span class="pill {% if admin_protected %}pill-warn{% else %}pill-ok{% endif %}">
+          <span class="status-dot"></span>{% if admin_protected %}token required{% else %}local access{% endif %}
+        </span>
+      </div>
+      <div class="admin-token-box">
+        <label class="field">
+          <span class="field-label">Admin token</span>
+          <input type="password" id="adminToken" placeholder="{% if admin_protected %}X-Admin-Token{% else %}optional in development{% endif %}" autocomplete="off">
+          <span class="field-hint">Stored in this browser session only.</span>
+        </label>
+      </div>
+      <div class="admin-actions">
+        <button class="btn btn-ghost btn-sm" type="button" id="refreshOverview">Refresh state</button>
+        <button class="btn btn-danger btn-sm" type="button" id="cacheClear">Clear caches</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section shell" aria-labelledby="upload-title">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker"><span>Dataset</span> · CSV ingestion</p>
+      <h2 class="section-title" id="upload-title">Replace a vaccine series</h2>
+      <p class="section-desc">
+        Required columns: <span class="mono">date, demand</span>. Optional:
+        <span class="mono">advance_bookings</span>. Minimum {{ 365 }} daily rows.
+        Dates are normalized, duplicates summed and missing days filled with zero.
+      </p>
+    </div>
+    <div class="section-meta">
+      <span class="pill pill-neutral">max {{ max_upload_mb }} MB</span>
+    </div>
+  </div>
+
+  <form class="panel glass upload-panel" id="uploadForm" enctype="multipart/form-data" autocomplete="off">
+    <div class="upload-grid">
+      <label class="field">
+        <span class="field-label">Target vaccine</span>
+        <span class="select-wrap">
+          <select id="uploadVaccine" name="vaccine">
+            {% for v in catalogue %}
+            <option value="{{ v.code }}">{{ v.name }}</option>
+            {% endfor %}
+          </select>
+        </span>
+        <span class="field-hint">The upload replaces only this series.</span>
+      </label>
+      <div class="field">
+        <span class="field-label">CSV file</span>
+        <label class="dropzone" id="uploadDropzone" for="uploadFile">
+          <input type="file" id="uploadFile" name="file" accept=".csv,text/csv" hidden>
+          <span class="dropzone-icon" aria-hidden="true">⇪</span>
+          <span class="dropzone-title">Drop a CSV or browse</span>
+          <span class="dropzone-hint" id="uploadFileName">date, demand[, advance_bookings]</span>
+        </label>
+      </div>
+      <div class="field field-action">
+        <span class="field-label">&nbsp;</span>
+        <button class="btn btn-primary" type="submit" id="uploadRun">
+          <span class="btn-label">Validate &amp; publish</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+        <span class="field-hint" id="uploadStatus">Upload → validate → cache invalidation.</span>
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="section shell" aria-labelledby="datasets-title">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker"><span>Inventory</span> · Active data</p>
+      <h2 class="section-title" id="datasets-title">Dataset registry</h2>
+      <p class="section-desc">Every vaccine can independently use synthetic or uploaded data.</p>
+    </div>
+    <div class="section-meta">
+      <span class="pill pill-neutral" id="dataVersionPill">—</span>
+    </div>
+  </div>
+
+  <div class="panel glass">
+    <div class="table-wrap">
+      <table class="data-table data-table-wide" aria-label="Dataset registry">
+        <thead>
+          <tr>
+            <th>Vaccine</th><th>Source</th><th class="num">Rows</th><th>Range</th>
+            <th class="num">Mean/day</th><th class="num">Zero rate</th><th>Last upload</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="datasetBody">
+          <tr class="table-empty-row"><td colspan="8">Loading dataset registry…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="grid grid-2 shell admin-grid">
+  <section class="panel glass" aria-labelledby="events-title">
+    <div class="panel-head">
+      <div>
+        <h3 class="panel-title" id="events-title">Audit trail</h3>
+        <p class="panel-sub">Uploads and resets recorded in PostgreSQL</p>
+      </div>
+      <span class="pill pill-neutral">latest 20</span>
+    </div>
+    <div class="table-wrap table-scroll">
+      <table class="data-table" aria-label="Dataset audit events">
+        <thead><tr><th>Time</th><th>Vaccine</th><th>Action</th><th class="num">Rows</th></tr></thead>
+        <tbody id="eventBody">
+          <tr class="table-empty-row"><td colspan="4">No events recorded.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel glass" aria-labelledby="runtime-title">
+    <div class="panel-head">
+      <div>
+        <h3 class="panel-title" id="runtime-title">Runtime capabilities</h3>
+        <p class="panel-sub">Optional libraries degrade gracefully</p>
+      </div>
+    </div>
+    <div class="runtime-grid" id="runtimeGrid">
+      <div class="runtime-row"><span>Monte Carlo</span><span id="rtMc">—</span></div>
+      <div class="runtime-row"><span>Optuna trials</span><span id="rtTrials">—</span></div>
+      <div class="runtime-row"><span>Horizon</span><span id="rtHorizon">—</span></div>
+      <div class="runtime-row"><span>Cache TTL</span><span id="rtCache">—</span></div>
+    </div>
+    <div class="dep-list" id="depList"></div>
+    <p class="panel-foot">
+      Production deployments should set <span class="mono">ADMIN_TOKEN</span> and
+      serve the app behind TLS. Uploaded data is not committed to source control.
+    </p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "workbench/auth/base.html" %}
+{% block page %}register{% endblock %}
+{% block title %}User Register — Model Workbench{% endblock %}
+{% block h1 %}Create an account{% endblock %}
+{% block sub %}Create an account to access your clinician workspace for vaccine demand forecasting and inference.{% endblock %}
+
+{% block form %}
+<form id="register-form" class="auth-form-grid" action="/user/register" method="post" aria-label="Register an account">
+  <input type="hidden" name="csrf_token" value="{{ wb_csrf }}">
+  
+  <div class="auth-field">
+    <label for="email" class="auth-label">Work Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" required placeholder="clinician@hospital.local" class="auth-input">
+  </div>
+
+  <div class="auth-field">
+    <label for="password" class="auth-label">Password</label>
+    <div class="auth-input-wrap">
+      <input id="password" name="password" type="password" autocomplete="new-password" required placeholder="At least 8 characters" class="auth-input auth-input-password">
+      <button class="wb-toggle-password" type="button" data-target="password" aria-label="Toggle password visibility">Show</button>
+    </div>
+  </div>
+
+  <div class="auth-field">
+    <label for="confirm_password" class="auth-label">Confirm Password</label>
+    <div class="auth-input-wrap">
+      <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Repeat password" class="auth-input auth-input-password">
+      <button class="wb-toggle-password" type="button" data-target="confirm_password" aria-label="Toggle password visibility">Show</button>
+    </div>
+  </div>
+
+  <div class="auth-field" style="margin-top:0.35rem">
+    <button class="btn-auth-submit" type="submit" id="registerSubmit">
+      Create an account →
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block footer %}
+<div class="auth-card-footer">
+  <div>
+    <span class="footer-prompt">Already registered?</span>
+    <a href="/user/login" class="auth-action-link">Sign in to Clinician Portal</a>
+    <span style="margin:0 0.5rem; opacity:0.4">&middot;</span>
+    <a href="/admin/login" class="auth-action-link">Admin Login</a>
+  </div>
+  <div style="margin-top:0.5rem">
+    <a href="{{ url_for('main.index') }}" class="auth-return-link">← Return to Home Platform</a>
+  </div>
+</div>
+{% endblock %}

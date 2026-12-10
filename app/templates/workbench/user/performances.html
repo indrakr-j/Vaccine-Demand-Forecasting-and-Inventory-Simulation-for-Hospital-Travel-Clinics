@@ -1,0 +1,68 @@
+{% extends "workbench/user/base.html" %}
+
+{% block title %}View Performances Results{% endblock %}
+{% set active_title = "View Performances Results" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View Performances Results</h1>
+    <p class="muted">Aggregated prediction accuracy, per-run performance and confusion matrices across your runs.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/user/graphs">View Graphs</a>
+</div>
+
+<div class="wb-stats">
+  <div class="wb-metric"><span class="wb-metric-label">Predictions</span><span class="wb-metric-value">{{ data.aggregates.prediction_count }}</span><span class="wb-metric-sub">with accuracy</span></div>
+  <div class="wb-metric"><span class="wb-metric-label">Avg prediction acc</span><span class="wb-metric-value" style="color:var(--wb-accent)">{{ "%.1f%%" | format((data.aggregates.prediction_accuracy or 0) * 100) }}</span><span class="wb-metric-sub">over prediction runs</span></div>
+  <div class="wb-metric"><span class="wb-metric-label">Models run</span><span class="wb-metric-value">{{ data.aggregates.run_count }}</span><span class="wb-metric-sub">trained by you</span></div>
+  <div class="wb-metric"><span class="wb-metric-label">Avg run acc</span><span class="wb-metric-value" style="color:var(--wb-accent)">{{ "%.1f%%" | format((data.aggregates.run_accuracy or 0) * 100) }}</span><span class="wb-metric-sub">over model runs</span></div>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">My models (accuracy)</h2></div>
+  <div class="wb-panel-body">
+    {% if data.runs %}
+      <ul class="wb-list">
+        {% for row in data.runs %}
+          <li>
+            <span class="mono-strong">#{{ row.id }} · {{ row.model_label }}</span>
+            <span class="muted">{{ row.target }} · {{ row.trained_at }}</span>
+            <span class="mono-strong" style="color:var(--wb-accent)">{% if row.accuracy is not none %}{{ "%.1f%%" | format(row.accuracy * 100) }}{% else %}n/a{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Train your first model via the admin.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Prediction accuracy table</h2></div>
+  <div class="wb-panel-body">
+    {% if data.predictions %}
+      <div class="wb-table-wrap">
+        <table class="wb-table">
+          <thead>
+            <tr><th>ID</th><th>Time</th><th>Model</th><th>Rows</th><th>Accuracy</th></tr>
+          </thead>
+          <tbody>
+            {% for row in data.predictions %}
+              <tr>
+                <td class="mono-strong">#{{ row.id }}</td>
+                <td class="muted">{{ row.created_at }}</td>
+                <td class="mono-strong">{{ row.model_label or "—" }}</td>
+                <td class="mono">{{ row.n_rows }}</td>
+                <td>{% if row.accuracy is not none %}<span class="badge">{{ "%.1f%%" | format(row.accuracy * 100) }}</span>{% else %}<span class="badge">n/a</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No predictions yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

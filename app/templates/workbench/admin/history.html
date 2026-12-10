@@ -1,0 +1,49 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}View User History Data{% endblock %}
+{% set active_title = "View User History Data" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View User History Data</h1>
+    <p class="muted">Audit trail: registrations, logins, logouts, uploads, training runs and predictions across all users.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/admin/predictions">User Predicted Results</a>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Audit log ({{ events|length }} recent)</h2></div>
+  <div class="wb-panel-body">
+    <div class="table-actions" style="display:flex; justify-content: space-between; margin-bottom: 0.75rem">
+      <input class="wb-search" placeholder="Filter history…" id="historyFilter" aria-label="Filter history" style="max-width: 240px">
+    </div>
+    {% if events %}
+      <ul class="wb-list" id="historyList">
+        {% for event in events %}
+          <li>
+            <span class="muted event-time" style="min-width:95px">{{ event.created_at }}</span>
+            <span class="mono">{{ event.user_email }}</span>
+            <span class="badge">{{ event.action }}</span>
+            {% if event.target_id %}
+              <span class="mono-strong">#{{ event.target_id }} {% if event.target_label %}({{ event.target_label }}){% endif %}</span>
+            {% endif %}
+            <span class="muted" style="flex: 1">{{ event.detail or "" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No audit events yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  document.getElementById('historyFilter')?.addEventListener('input', (event) => {
+    const needle = event.target.value.toLowerCase();
+    document.querySelectorAll('#historyList li').forEach((li) => {
+      li.style.display = li.textContent.toLowerCase().includes(needle) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

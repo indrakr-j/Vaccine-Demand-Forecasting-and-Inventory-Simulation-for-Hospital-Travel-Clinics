@@ -1,0 +1,95 @@
+{% extends "workbench/auth/base.html" %}
+{% block page %}login{% endblock %}
+{% block title %}Sign in — Model Workbench{% endblock %}
+{% block h1 %}Sign In to Vaccine Intelligence{% endblock %}
+{% block sub %}Enter your registered email and password to access your clinician or administrator workspace.{% endblock %}
+
+{% block form %}
+<!-- Role Toggle Switcher -->
+<div class="auth-role-tabs" id="roleTabs" data-preferred-role="{{ preferred_role or 'admin' }}">
+  <button type="button" id="tabAdmin" class="auth-role-tab {% if preferred_role == 'admin' %}is-active{% endif %}" data-role="admin">
+    Administrator Portal
+  </button>
+  <button type="button" id="tabUser" class="auth-role-tab {% if preferred_role != 'admin' %}is-active{% endif %}" data-role="user">
+    Clinician User Portal
+  </button>
+</div>
+
+<form id="login-form" class="auth-form-grid" action="/login" method="post" aria-label="Sign in">
+  <input type="hidden" name="csrf_token" value="{{ wb_csrf }}">
+  
+  <div class="auth-field">
+    <label for="email" class="auth-label">Email</label>
+    <input id="email" name="email" type="email" autocomplete="username" required
+           placeholder="user@hospital.local" class="auth-input">
+  </div>
+
+  <div class="auth-field">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label for="password" class="auth-label">Password</label>
+    </div>
+    <div class="auth-input-wrap">
+      <input id="password" name="password" type="password" autocomplete="current-password" required
+             placeholder="••••••••" class="auth-input auth-input-password">
+      <button class="wb-toggle-password" type="button" data-target="password" aria-label="Toggle password visibility">Show</button>
+    </div>
+  </div>
+
+  <div class="auth-field" style="margin-top:0.35rem;">
+    <button class="btn-auth-submit" type="submit" id="loginSubmit">
+      <span id="loginBtnText">Sign In</span> →
+    </button>
+  </div>
+</form>
+
+<!-- Credentials Helper Box with BOTH Admin & Demo User -->
+<div class="auth-credentials-box" id="demoCredentialsHelper">
+  <div class="auth-cred-header">
+    <span class="auth-cred-title">Default Access Credentials:</span>
+  </div>
+
+  <!-- Row 1: System Admin -->
+  <div class="auth-cred-row">
+    <div class="auth-cred-info">
+      <span class="auth-cred-role-tag admin-tag">System Admin</span>
+      <div class="auth-cred-details">
+        Email: <strong>admin@vwplat.local</strong> &middot; Password: <strong>ChangeMe@2026</strong>
+      </div>
+    </div>
+    <button type="button" id="fillAdminCreds" class="btn-cred-autofill" title="Autofill Admin credentials">Autofill Admin</button>
+  </div>
+
+  <!-- Row 2: Clinician User (User explicitly requested demo user account!) -->
+  <div class="auth-cred-row">
+    <div class="auth-cred-info">
+      <span class="auth-cred-role-tag user-tag">Clinician User</span>
+      <div class="auth-cred-details">
+        Email: <strong>user@hospital.local</strong> &middot; Password: <strong>ChangeMe@2026</strong>
+      </div>
+    </div>
+    <button type="button" id="fillUserCreds" class="btn-cred-autofill" title="Autofill Clinician credentials">Autofill Clinician</button>
+  </div>
+
+  <!-- 1-Click Instant Demo Access Gateways -->
+  <div class="auth-demo-gateways">
+    <a href="/demo/admin" class="btn-gateway btn-gateway-admin">
+      <span>1-Click Demo Admin</span>
+    </a>
+    <a href="/demo/user" class="btn-gateway btn-gateway-user">
+      <span>1-Click Demo Clinician</span>
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<div class="auth-card-footer">
+  <div>
+    <span class="footer-prompt">Don't have an account?</span>
+    <a href="/user/register" class="auth-action-link">Create clinician account</a>
+  </div>
+  <div style="margin-top:0.5rem">
+    <a href="{{ url_for('main.index') }}" class="auth-return-link">← Return to Home Platform</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,218 @@
+<section class="section shell" id="compare" aria-labelledby="compare-title">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker"><span>Evidence</span> · Paper §V</p>
+      <h2 class="section-title" id="compare-title">Cross-vaccine comparison</h2>
+      <p class="section-desc">
+        Four independent vaccine pipelines, one consistent policy lens. Compare
+        forecast accuracy, reorder points, order quantities and simulated duration
+        without pooling demand across products.
+      </p>
+    </div>
+    <div class="section-meta">
+      <span class="pill pill-neutral" id="compareStatePill"><span class="status-dot"></span>ready</span>
+    </div>
+  </div>
+
+  <form class="panel glass control-panel compact-panel" id="compareForm" autocomplete="off">
+    <div class="control-grid control-grid-compare">
+      <div class="field">
+        <span class="field-label">Safety-stock percentile</span>
+        <div class="segmented" role="radiogroup" aria-label="Comparison percentile" id="comparePercentile">
+          <label><input type="radio" name="percentile" value="50"><span>P50</span></label>
+          <label><input type="radio" name="percentile" value="95" checked><span>P95</span></label>
+          <label><input type="radio" name="percentile" value="99"><span>P99</span></label>
+        </div>
+      </div>
+      <div class="field field-action">
+        <span class="field-label">&nbsp;</span>
+        <button class="btn btn-primary" type="submit" id="compareRun">
+          <span class="btn-label">Compare four vaccines</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+        <span class="field-hint" id="compareStatus">Cold run tunes four models; results cache for 5 minutes.</span>
+      </div>
+    </div>
+  </form>
+
+  <div class="kpi-grid kpi-grid-4" aria-label="Comparison aggregates">
+    <article class="kpi-card glass">
+      <span class="kpi-label">Mean MAE</span>
+      <span class="kpi-value" id="cmpMeanMae">—</span>
+      <span class="kpi-sub">doses across vaccines</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Total Q*</span>
+      <span class="kpi-value" id="cmpTotalQ">—</span>
+      <span class="kpi-sub">units per replenishment cycle</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Max stock-out</span>
+      <span class="kpi-value" id="cmpMaxStockout">—</span>
+      <span class="kpi-sub">across the four policies</span>
+    </article>
+    <article class="kpi-card glass">
+      <span class="kpi-label">Pipelines</span>
+      <span class="kpi-value" id="cmpSuccessful">—</span>
+      <span class="kpi-sub" id="cmpAggregateSub">successful / total</span>
+    </article>
+  </div>
+
+  <div class="panel glass">
+    <div class="panel-head">
+      <div>
+        <h3 class="panel-title">Vaccine policy matrix</h3>
+        <p class="panel-sub" id="compareTableSub">Run the comparison to populate all four rows.</p>
+      </div>
+      <span class="pill pill-neutral" id="compareCached">—</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table data-table-wide" aria-label="Four-vaccine policy comparison">
+        <thead>
+          <tr>
+            <th>Vaccine</th><th>Model</th><th class="num">MAE</th>
+            <th class="num">ROP</th><th class="num">Q*</th>
+            <th class="num">Stock-out</th><th class="num">Mean DoS</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="compareBody">
+          <tr class="table-empty-row"><td colspan="8">No comparison run yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="chart-frame chart-medium">
+      <canvas id="compareChart" role="img" aria-label="Grouped bar chart of reorder points and order quantities by vaccine"></canvas>
+      <div class="chart-empty is-visible" id="compareEmpty">
+        <span class="chart-empty-icon" aria-hidden="true">▥</span>
+        <span>Grouped ROP / Q* bars appear after comparison.</span>
+      </div>
+    </div>
+    <ul class="note-list" id="compareNotes">
+      <li>Each vaccine is managed independently; procurement cost is excluded from the objective.</li>
+      <li>The comparison uses the tuned LightGBM path by default to keep the dashboard interactive.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section shell" id="replay" aria-labelledby="replay-title">
+  <div class="section-head">
+    <div>
+      <p class="section-kicker"><span>Validation</span> · 180-day audit</p>
+      <h2 class="section-title" id="replay-title">Policy replay</h2>
+      <p class="section-desc">
+        Historical demand is replayed day by day with ex-ante reorder points, FIFO
+        batch depletion and fixed lead-time arrivals. The audit contrasts P50, P95
+        and P99 safety-stock policies on the same 180-day window.
+      </p>
+    </div>
+    <div class="section-meta">
+      <span class="pill pill-neutral" id="replayStatePill"><span class="status-dot"></span>ready</span>
+    </div>
+  </div>
+
+  <form class="panel glass control-panel compact-panel" id="replayForm" autocomplete="off">
+    <div class="control-grid control-grid-replay">
+      <label class="field">
+        <span class="field-label">Vaccine</span>
+        <span class="select-wrap">
+          <select id="replayVaccine" name="vaccine">
+            {% for v in catalogue %}
+            <option value="{{ v.code }}" {% if loop.first %}selected{% endif %}>{{ v.name }}</option>
+            {% endfor %}
+          </select>
+        </span>
+      </label>
+      <div class="field">
+        <span class="field-label">Batch detail percentile</span>
+        <div class="segmented" role="radiogroup" aria-label="Replay selected percentile" id="replayPercentile">
+          <label><input type="radio" name="percentile" value="50"><span>P50</span></label>
+          <label><input type="radio" name="percentile" value="95" checked><span>P95</span></label>
+          <label><input type="radio" name="percentile" value="99"><span>P99</span></label>
+        </div>
+      </div>
+      <div class="field field-action">
+        <span class="field-label">&nbsp;</span>
+        <button class="btn btn-primary" type="submit" id="replayRun">
+          <span class="btn-label">Replay 180 days</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+        <span class="field-hint" id="replayStatus">Replay uses observed demand and ex-ante ROPs.</span>
+      </div>
+    </div>
+  </form>
+
+  <div class="panel glass chart-panel">
+    <div class="panel-head">
+      <div>
+        <h3 class="panel-title">Inventory on hand · P50 / P95 / P99</h3>
+        <p class="panel-sub" id="replayChartSub">Red markers indicate stock-out days on the selected percentile.</p>
+      </div>
+      <span class="pill pill-neutral" id="replayCached">—</span>
+    </div>
+    <div class="chart-frame chart-tall">
+      <canvas id="replayChart" role="img" aria-label="Inventory on hand over 180 days for three safety-stock percentiles"></canvas>
+      <div class="chart-empty is-visible" id="replayEmpty">
+        <span class="chart-empty-icon" aria-hidden="true">◫</span>
+        <span>Run the replay to inspect batch-level inventory dynamics.</span>
+      </div>
+    </div>
+    <div class="chart-foot">
+      <span class="legend-swatch" style="--swatch:#ffbe55"></span><span>P50</span>
+      <span class="legend-swatch" style="--swatch:#42f5c8"></span><span>P95</span>
+      <span class="legend-swatch" style="--swatch:#b58cff"></span><span>P99</span>
+      <span class="legend-dot" style="--swatch:#ff5c7a"></span><span>Stock-out day</span>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="panel glass">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Replay summary</h3>
+          <p class="panel-sub">Total stock-out days over the validation window</p>
+        </div>
+        <span class="pill pill-neutral" id="replayWindowPill">180 days</span>
+      </div>
+      <div class="table-wrap table-compact">
+        <table class="data-table" aria-label="Replay summary by percentile">
+          <thead>
+            <tr><th>Policy</th><th class="num">Q*</th><th class="num">Stock-out days</th><th class="num">Orders</th><th class="num">Avg batch days</th><th>Feasible</th></tr>
+          </thead>
+          <tbody id="replaySummaryBody">
+            <tr class="table-empty-row"><td colspan="6">No replay run yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="stockout-panel">
+        <span class="stockout-label">Stock-out markers · selected policy</span>
+        <div class="stockout-list" id="stockoutList">
+          <span class="chip chip-muted">none</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel glass">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title">Batch replenishment ledger</h3>
+          <p class="panel-sub">FIFO · complete cycles only · initial batch excluded</p>
+        </div>
+        <span class="pill pill-neutral" id="batchCount">—</span>
+      </div>
+      <div class="table-wrap table-scroll">
+        <table class="data-table" aria-label="Batch depletion table">
+          <thead>
+            <tr><th>Batch</th><th>Arrival</th><th class="num">Qty</th><th>Depleted</th><th class="num">Days to deplete</th></tr>
+          </thead>
+          <tbody id="batchBody">
+            <tr class="table-empty-row"><td colspan="5">Batch ledger appears after a replay.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="panel-foot" id="replayFoot">
+        Incomplete first/last cycles are excluded from the depletion ledger; stock-out
+        markers still cover the full window.
+      </p>
+    </div>
+  </div>
+</section>

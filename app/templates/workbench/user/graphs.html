@@ -1,0 +1,146 @@
+{% extends "workbench/user/base.html" %}
+
+{% block title %}View Graphs (CM, Acc_result Graphs){% endblock %}
+{% set active_title = "View Graphs" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View Graphs</h1>
+    <p class="muted">Visual Performance Diagnostics — Confusion Matrix (CM) Heatmaps and Accuracy Result (Acc_result) Comparison Graphs.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/user/performances">View Performances Results →</a>
+</div>
+
+<!-- Section 1: Confusion Matrix (CM) Graph -->
+<div class="wb-panel mb-3">
+  <div class="wb-panel-head">
+    <h2 class="wb-panel-title">Confusion Matrix (CM) Graph (User Predictions with Ground Truth)</h2>
+    {% if ordered_labels %}
+      <span class="badge" style="background:var(--wb-ok-soft); color:var(--wb-ok); font-weight:700">
+        {{ ordered_labels|length }} Active Classes
+      </span>
+    {% endif %}
+  </div>
+  <div class="wb-panel-body">
+    {% if ordered_labels and aggregated_matrix %}
+      <div class="wb-grid-2" style="align-items:center; gap:2rem">
+        <div style="background:var(--wb-surface-2); border:1px solid var(--wb-border); border-radius:12px; padding:1.25rem; position:relative; width:100%">
+          <canvas id="cm-agg" class="wb-chart-canvas-wrap" width="420" height="280"
+                  aria-label="Confusion matrix for {{ ordered_labels|join(', ') }}"></canvas>
+        </div>
+
+        <div>
+          <h3>CM Graph Diagnostics</h3>
+          <p class="muted">Displays alignment between ground-truth labels and predicted labels across all inference runs where truth labels were provided.</p>
+          
+          <div class="wb-status-grid" style="margin-top:1rem">
+            <div class="wb-status-item">Active Classes<br><span class="mono-strong">{{ ordered_labels|length }}</span></div>
+            <div class="wb-status-item">Predicted Distribution<br><span class="mono-strong">{{ label_counts|length }} Unique Classes</span></div>
+          </div>
+
+          <div style="margin-top:1.25rem">
+            <a class="wb-btn wb-btn-sm" href="/user/results">Inspect Individual Prediction Records →</a>
+          </div>
+        </div>
+      </div>
+
+      <script type="module">
+        import { matrixChart } from "{{ url_for('static', filename='js/core/charts.js') }}";
+        const matrix = {{ aggregated_matrix | tojson }};
+        const labels = {{ ordered_labels | tojson }};
+        matrixChart(document.getElementById("cm-agg"), {
+          matrix,
+          rowLabels: labels,
+          colLabels: labels,
+          color: "#0891b2",
+          showValues: true,
+        });
+      </script>
+    {% else %}
+      <div class="text-center" style="padding: 2rem 1rem">
+        <p class="muted">No ground truth labels provided in previous runs. To generate a Confusion Matrix, provide true labels on the <a href="/user/predict">Test Or Predict the data</a> screen.</p>
+        <a class="wb-btn wb-btn-sm" href="/user/predict">Run Prediction with Truth Labels →</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Section 2: Accuracy Result (Acc_resut) Graphs -->
+<div class="wb-grid-2 mb-3">
+  <!-- Graph 1: Algorithm Accuracy Comparison Bar Chart -->
+  <div class="wb-panel">
+    <div class="wb-panel-head">
+      <h2 class="wb-panel-title">Algorithm Accuracy Comparison (Acc_result by ALG)</h2>
+    </div>
+    <div class="wb-panel-body">
+      {% if alg_bars %}
+        <div style="background:var(--wb-surface-2); border:1px solid var(--wb-border); border-radius:12px; padding:1.25rem">
+          <canvas id="userAlgBarChart" class="wb-chart-canvas-wrap" width="380" height="220"
+                  aria-label="Algorithm Accuracy Comparison Bar Graph"></canvas>
+        </div>
+        <script type="module">
+          import { groupedBars } from "{{ url_for('static', filename='js/core/charts.js') }}";
+          const bars = {{ alg_bars | tojson }};
+          const labels = bars.map(b => b.model);
+          const data = bars.map(b => Math.round((b.accuracy || 0) * 1000) / 10);
+          groupedBars(document.getElementById("userAlgBarChart"), {
+            labels,
+            groups: [{ name: "Accuracy (%)", color: "#0891b2", data }],
+            yTicks: 4,
+          });
+        </script>
+      {% else %}
+        <p class="muted">No algorithm benchmarks available yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Graph 2: Accuracy Result Over Runs -->
+  <div class="wb-panel">
+    <div class="wb-panel-head">
+      <h2 class="wb-panel-title">Run Accuracy Result History (Acc_result Trajectory)</h2>
+    </div>
+    <div class="wb-panel-body">
+      {% if runs %}
+        <div style="background:var(--wb-surface-2); border:1px solid var(--wb-border); border-radius:12px; padding:1.25rem">
+          <canvas id="userAccLineChart" class="wb-chart-canvas-wrap" width="380" height="220"
+                  aria-label="Accuracy History Trend Graph"></canvas>
+        </div>
+        <script type="module">
+          import { lineChart } from "{{ url_for('static', filename='js/core/charts.js') }}";
+          const rows = {{ runs | tojson }};
+          const labels = rows.map(r => "#" + r.run);
+          const data = rows.map(r => Math.round((r.accuracy || 0) * 1000) / 10);
+          lineChart(document.getElementById("userAccLineChart"), {
+            labels,
+            series: [{ name: "Acc_result (%)", color: "#06b6d4", data, width: 2.6, glow: true }],
+            yTicks: 4,
+          });
+        </script>
+      {% else %}
+        <p class="muted">No run accuracy history available yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Section 3: Prediction Label Distribution -->
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Predicted Label Frequency Distribution</h2></div>
+  <div class="wb-panel-body">
+    {% if label_counts %}
+      <div class="columns-list" style="display:flex; flex-wrap:wrap; gap:0.6rem">
+        {% for label, count in label_counts.items() %}
+          <div class="col-pill mono-strong" style="min-width:110px; display:flex; justify-content:space-between; align-items:center; background:var(--wb-surface-2); padding:0.4rem 0.8rem">
+            <span>Class {{ label }}</span>
+            <span class="badge" style="background:var(--accent-soft); color:var(--accent); font-weight:800">{{ count }} rows</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No predictions stored yet. Execute inference to generate distribution data.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

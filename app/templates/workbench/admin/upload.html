@@ -1,0 +1,137 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}Upload Dataset{% endblock %}
+{% set active_title = "Upload Dataset" %}
+{% set dataset_id = None %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>Upload Dataset</h1>
+    <p class="muted">Ingest clinical observation datasets via CSV upload (with target column) or instantly generate synthetic datasets for algorithm benchmarking.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/admin/datasets">View Dataset →</a>
+</div>
+
+<div class="wb-panel mb-3">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Dataset Ingest Configuration</h2></div>
+  <div class="wb-panel-body">
+    <form class="wb-form-grid wb-async" id="uploadForm" action="/admin/upload" method="post" enctype="multipart/form-data" aria-label="Upload dataset form">
+      <input type="hidden" name="csrf_token" value="{{ wb_csrf }}">
+      <input type="hidden" id="uploadMode" name="mode" value="csv">
+
+      <div class="wb-field wb-span-2">
+        <label for="name">Dataset Name</label>
+        <input id="name" name="name" type="text" placeholder="e.g. Travel Clinic Vaccine Encounters 2026" required>
+        <span class="wb-field-hint">Descriptive label to reference this dataset in Pre-Processing and Training.</span>
+      </div>
+
+      <div class="wb-field wb-span-2">
+        <label>Data Ingestion Method</label>
+        <div class="wb-mode-group" style="display:flex; gap:0.5rem; margin-top:0.25rem">
+          <button class="wb-mode-link is-active" id="tabUploadCsv" data-mode="csv" type="button">CSV File Upload</button>
+          <button class="wb-mode-link" id="tabGenerateSynthetic" data-mode="synthetic" type="button">Generate Synthetic Dataset</button>
+        </div>
+      </div>
+
+      <!-- CSV File Upload Mode -->
+      <div class="wb-field wb-span-2 wb-mode-panel" id="mode-csv">
+        <label for="csv">Select CSV File <span class="wb-field-hint">Max 10 MB · Minimum 15 rows · Must contain a 'target' column</span></label>
+        <input id="csv" name="csv" type="file" accept=".csv" style="margin-top:0.35rem">
+        <p class="wb-hint" style="margin-top:0.5rem">Each row represents a patient encounter or inventory observation. Headers must define feature names.</p>
+      </div>
+
+      <!-- Synthetic Generation Mode -->
+      <div class="wb-field wb-span-2 is-hidden wb-mode-panel" id="mode-synthetic">
+        <label for="n_rows">Synthetic Sample Size</label>
+        <select id="n_rows" name="n_rows" aria-label="Rows" style="max-width: 280px; margin-top:0.35rem">
+          <option value="250" selected>250 Observations (3 Classes)</option>
+          <option value="500">500 Observations (3 Classes)</option>
+          <option value="1000">1000 Observations (3 Classes)</option>
+        </select>
+        <p class="wb-hint" style="margin-top:0.5rem">Generates a multi-class classification dataset with informative numeric features and target labels.</p>
+      </div>
+
+      <div class="wb-field wb-span-2" style="margin-top: 0.75rem">
+        <button class="wb-btn wb-btn-primary wb-btn-sm" type="submit" id="submitDatasetBtn" style="padding:0.6rem 1.5rem; font-size:0.95rem">
+          <span id="submitBtnLabel">Upload CSV Dataset</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head">
+    <h2 class="wb-panel-title">Existing Platform Datasets ({{ datasets|length }})</h2>
+    <a class="wb-btn wb-btn-sm" href="/admin/datasets">View All in Table →</a>
+  </div>
+  <div class="wb-panel-body">
+    {% if datasets %}
+      <div class="wb-table-wrap">
+        <table class="wb-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Dataset Name</th>
+              <th>Target Column</th>
+              <th class="num">Rows</th>
+              <th>Uploaded Date</th>
+              <th>Quick Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in datasets %}
+              <tr>
+                <td class="mono-strong">#{{ row.id }}</td>
+                <td><a href="/admin/datasets?id={{ row.id }}" class="mono-strong">{{ row.name }}</a></td>
+                <td><span class="col-pill mono">{{ row.target or "target" }}</span></td>
+                <td class="num">{{ row.rows_count }}</td>
+                <td class="muted">{{ row.uploaded_at[:10] if row.uploaded_at else "—" }}</td>
+                <td style="display:flex; gap:0.4rem">
+                  <a class="wb-btn wb-btn-sm" href="/admin/preprocess?id={{ row.id }}" style="font-size:0.75rem; padding:0.2rem 0.5rem">Pre-Process</a>
+                  <a class="wb-btn wb-btn-primary wb-btn-sm" href="/admin/train?dataset_id={{ row.id }}" style="font-size:0.75rem; padding:0.2rem 0.5rem">Train</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No datasets uploaded yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  const uploadModeInput = document.getElementById('uploadMode');
+  const tabCsv = document.getElementById('tabUploadCsv');
+  const tabSynth = document.getElementById('tabGenerateSynthetic');
+  const panelCsv = document.getElementById('mode-csv');
+  const panelSynth = document.getElementById('mode-synthetic');
+  const submitLabel = document.getElementById('submitBtnLabel');
+  const csvFile = document.getElementById('csv');
+
+  if (tabCsv && tabSynth) {
+    tabCsv.addEventListener('click', () => {
+      tabCsv.classList.add('is-active');
+      tabSynth.classList.remove('is-active');
+      panelCsv.classList.remove('is-hidden');
+      panelSynth.classList.add('is-hidden');
+      uploadModeInput.value = 'csv';
+      submitLabel.textContent = 'Upload CSV Dataset';
+      if (csvFile) csvFile.required = true;
+    });
+
+    tabSynth.addEventListener('click', () => {
+      tabSynth.classList.add('is-active');
+      tabCsv.classList.remove('is-active');
+      panelSynth.classList.remove('is-hidden');
+      panelCsv.classList.add('is-hidden');
+      uploadModeInput.value = 'synthetic';
+      submitLabel.textContent = 'Generate Synthetic Dataset';
+      if (csvFile) csvFile.required = false;
+    });
+  }
+</script>
+{% endblock %}

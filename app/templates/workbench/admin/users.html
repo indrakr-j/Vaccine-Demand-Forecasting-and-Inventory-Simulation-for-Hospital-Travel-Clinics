@@ -1,0 +1,56 @@
+{% extends "workbench/admin/base.html" %}
+
+{% block title %}View User data{% endblock %}
+{% set active_title = "View User data" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View User data</h1>
+    <p class="muted">Every account registered on the platform with role, activation state and history of activity.</p>
+  </div>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Accounts ({{ users|length }})</h2></div>
+  <div class="wb-panel-body">
+    <div class="table-actions" style="display:flex; justify-content: space-between; margin-bottom: 0.75rem">
+      <input class="wb-search" placeholder="Filter users…" id="userFilter" aria-label="Filter users" style="max-width: 240px">
+    </div>
+    {% if users %}
+      <ul class="wb-list" id="userList">
+        {% for user in users %}
+          <li>
+            <span>
+              <span class="mono-strong">{{ user.email }}</span>
+              <span class="badge">{{ user.role }}</span>
+              {% if not user.is_active %}<span class="badge" style="background:var(--wb-bad);color:white">inactive</span>{% endif %}
+            </span>
+            <span class="muted" style="text-align:right">
+              {{ user.login_count }} logins · history {{ user.recent_events }}
+            </span>
+            <span class="muted" style="font-size:0.68rem; min-width:95px; text-align:right; color:var(--wb-text-3)"
+                  id="lastlogin-{{ user.id }}">{{ user.last_login or user.created_at }}</span>
+            <form method="post" action="/admin/users/{{ user.id }}/toggle" class="table-actions" onsubmit="return confirm('Toggle this account?')">
+              <input type="hidden" name="csrf_token" value="{{ wb_csrf }}">
+              <button class="wb-btn wb-btn-sm wb-btn-logout" type="submit"
+                      style="font-size:0.7rem">{{ user.is_active and "Deactivate" or "Reactivate" }}</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No users registered.</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  document.getElementById('userFilter')?.addEventListener('input', (event) => {
+    const needle = event.target.value.toLowerCase();
+    document.querySelectorAll('#userList li').forEach((li) => {
+      li.style.display = li.textContent.toLowerCase().includes(needle) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

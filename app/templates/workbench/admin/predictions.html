@@ -1,0 +1,84 @@
+{% extends "workbench/admin/base.html" %}
+
+{% macro kv(label, value, classes="") %}
+  <div class="wb-status-item">{{ label }}<br><span class="mono-strong" style="{{ classes }}">{{ value }}</span></div>
+{% endmacro %}
+
+{% block title %}View User Predicted Results{% endblock %}
+{% set active_title = "View User Predicted Results" %}
+
+{% block content %}
+<div class="wb-page-head">
+  <div>
+    <h1>View User Predicted Results</h1>
+    <p class="muted">Every prediction submitted by users across the platform. Admins can see input rows, model, predicted labels and timestamps.</p>
+  </div>
+  <a class="wb-btn wb-btn-sm" href="/admin/history">View User History Data</a>
+</div>
+
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Predictions ({{ predictions|length }})</h2></div>
+  <div class="wb-panel-body">
+    <div class="table-actions" style="display:flex; justify-content: space-between; margin-bottom: 0.75rem">
+      <input class="wb-search" placeholder="Filter predictions…" id="predFilter" aria-label="Filter predictions" style="max-width: 240px">
+    </div>
+    {% if predictions %}
+      <ul class="wb-list" id="predList">
+        {% for row in predictions %}
+          <li>
+            <span class="mono-strong">#{{ row.id }} · {{ row.user_email }}</span>
+            <span class="muted">{{ row.model_label }}</span>
+            <span class="mono">{{ row.n_rows }} row(s)</span>
+            <span class="muted" style="font-size:0.68rem">{{ row.created_at }}</span>
+            {% if row.accuracy is not none %}<span class="badge">acc {{ "%.1f%%" % (row.accuracy * 100) }}</span>{% endif %}
+            <a class="wb-btn wb-btn-sm wb-btn-xs" href="/admin/predictions?id={{ row.id }}" style="font-size:0.7rem">View</a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No user predictions yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if detail %}
+<div class="wb-panel">
+  <div class="wb-panel-head"><h2 class="wb-panel-title">Prediction #{{ detail.id }} — {{ detail.user_email }}</h2></div>
+  <div class="wb-panel-body">
+    <div class="wb-status-grid">
+      {{ kv("Training", detail.model_label or "-") }}
+      {{ kv("Rows submitted", detail.n_rows) }}
+      {{ kv("Predicted labels", detail.labels|join(", ") or "(none)") }}
+      {% if detail.truth_json %}{{ kv("Truth labels", detail.truth_json|join(", ")) }}{% endif %}
+      {{ kv("Created", detail.created_at) }}
+      {% if detail.accuracy is not none %}{{ kv("Accuracy", "%.3f" | format(detail.accuracy), "color:var(--wb-accent);font-variant-numeric:tabular-nums") }}{% endif %}
+    </div>
+
+    <h3 class="mt-2">Input rows (first 10)</h3>
+    {% if detail.input_json %}
+      <div class="wb-table-wrap">
+        <table class="wb-table">
+          <thead><tr>{% for col in detail.input_json[0].keys() %}<th class="mono-strong">{{ col }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for item in detail.input_json[:10] %}
+              <tr>{% for col, val in item.items() %}<td class="mono">{{ val if val is not none else "—" }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No input rows stored.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<script>
+  document.getElementById('predFilter')?.addEventListener('input', (event) => {
+    const needle = event.target.value.toLowerCase();
+    document.querySelectorAll('#predList li').forEach((li) => {
+      li.style.display = li.textContent.toLowerCase().includes(needle) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

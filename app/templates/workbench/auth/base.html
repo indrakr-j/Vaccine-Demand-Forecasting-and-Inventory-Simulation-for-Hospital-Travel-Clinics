@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sign in{% endblock %} — Model Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workbench/workbench.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/loader.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workbench/auth.css') }}">
+  <script type="module" src="{{ url_for('static', filename='js/core/loader.js') }}"></script>
+</head>
+<body data-page="workbench.auth.{% block page %}login{% endblock %}" class="wb-theme-loading auth-body">
+  <a class="wb-skip" href="#auth-card">Skip to form</a>
+
+  <!-- Dark Top Navigation Bar matching User Reference -->
+  <header class="wb-auth-topbar">
+    <div class="wb-auth-topbar-inner">
+      <div class="auth-brand-group">
+        <a class="auth-brand" href="{{ url_for('main.index') }}" title="Vaccine Intelligence Platform">
+          <span class="auth-brand-logo">VI</span>
+          <div class="auth-brand-text">
+            <span class="auth-brand-title">Vaccine Intelligence</span>
+            <span class="auth-brand-subtitle">Hospital Travel Clinic</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="auth-nav-links" aria-label="Portal Navigation">
+        <button class="wb-theme-btn" type="button" data-theme-toggle aria-pressed="false" title="Switch to dark mode">
+          <span data-theme-label>Dark</span>
+        </button>
+        <a href="{{ url_for('main.index') }}" class="auth-nav-link" title="Return to Home Platform">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </a>
+        <a href="/login" class="auth-nav-link {% if page == 'login' %}is-active{% endif %}" title="Sign In">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Login</span>
+        </a>
+        <a href="/user/register" class="auth-register-btn" title="Create Clinician Account">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Register</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Centered Single-Column Canvas -->
+  <main class="wb-auth-canvas" id="main">
+    <div class="auth-container-narrow">
+      {% include "workbench/flash.html" %}
+
+      <div class="auth-card-clean" id="auth-card">
+        <!-- Inside Card Header -->
+        <div class="auth-card-header">
+          <div class="auth-card-badge-circle">VI</div>
+          <div class="auth-card-badge-text">
+            <span class="auth-portal-tag">PORTAL ACCESS</span>
+            <span class="auth-project-tag">Vaccine Intelligence · SCS 104 Authentication</span>
+          </div>
+        </div>
+
+        <!-- Heading & Subtitle -->
+        <h1 class="auth-title-main">{% block h1 %}Sign In to Vaccine Intelligence{% endblock %}</h1>
+        <p class="auth-subtitle-desc">{% block sub %}Enter your registered email and password to access your clinician or administrator workspace.{% endblock %}</p>
+
+        <!-- Form Block -->
+        {% block form %}{% endblock %}
+
+        <!-- Footer inside card -->
+        {% block footer %}{% endblock %}
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="{{ url_for('static', filename='js/workbench/theme.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/workbench/auth.js') }}"></script>
+</body>
+</html>

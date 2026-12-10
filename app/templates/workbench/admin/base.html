@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ active_title or 'Admin' }}{% endblock %} — Model Workbench</title>
+  <meta name="description" content="Professional Model Workbench administration: dataset management, model training, evaluation and user oversight.">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workbench/workbench.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/loader.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workbench/admin.css') }}">
+  <script type="module" src="{{ url_for('static', filename='js/core/loader.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="wb-theme-loading" data-page="workbench.admin">
+  <a class="wb-skip" href="#wb-main">Skip to main content</a>
+
+  <header class="wb-topbar" id="wb-topbar">
+    <div class="wb-topbar-inner">
+      <a class="wb-brand-block" href="/admin/">
+        <span class="wb-brand-badge">VI</span>
+        <div class="wb-brand-text">
+          <span class="wb-brand-title">Vaccine Intelligence</span>
+          <span class="wb-brand-subtitle">Admin Workbench</span>
+        </div>
+      </a>
+
+      <nav class="wb-tabs-nav" aria-label="Admin Navigation">
+        <a href="/admin/" class="wb-tab-link{% if active == 'home' %} is-active{% endif %}" title="Dashboard Home">
+          <span>Home</span>
+        </a>
+        <a href="/admin/upload" class="wb-tab-link{% if active == 'upload' %} is-active{% endif %}" title="Upload Dataset">
+          <span>Upload</span>
+        </a>
+        <a href="/admin/datasets" class="wb-tab-link{% if active == 'datasets' %} is-active{% endif %}" title="View Dataset">
+          <span>Datasets</span>
+        </a>
+        <a href="/admin/preprocess" class="wb-tab-link{% if active == 'preprocess' %} is-active{% endif %}" title="Pre-Processing Pipeline">
+          <span>Preprocess</span>
+        </a>
+        <a href="/admin/train" class="wb-tab-link{% if active == 'train' %} is-active{% endif %}" title="Training Dataset">
+          <span>Train</span>
+        </a>
+        <a href="/admin/test" class="wb-tab-link{% if active == 'test' %} is-active{% endif %}" title="Testing Dataset">
+          <span>Test</span>
+        </a>
+        <a href="/admin/results" class="wb-tab-link{% if active == 'results' %} is-active{% endif %}" title="View Results">
+          <span>Results</span>
+        </a>
+        <a href="/admin/graphs" class="wb-tab-link{% if active == 'graphs' %} is-active{% endif %}" title="View Graphs">
+          <span>Graphs</span>
+        </a>
+        <a href="/admin/users" class="wb-tab-link{% if active == 'users' %} is-active{% endif %}" title="View User Data">
+          <span>Users</span>
+        </a>
+        <a href="/admin/history" class="wb-tab-link{% if active == 'history' %} is-active{% endif %}" title="User History Data">
+          <span>History</span>
+        </a>
+        <a href="/admin/predictions" class="wb-tab-link{% if active == 'predictions' %} is-active{% endif %}" title="User Predicted Results">
+          <span>Predictions</span>
+        </a>
+      </nav>
+
+      <div class="wb-user-group">
+        <button class="wb-theme-btn" type="button" data-theme-toggle aria-pressed="false" title="Switch to dark mode">
+          <span data-theme-label>Dark</span>
+        </button>
+        <span class="wb-user-badge wb-badge-admin">
+          Admin: {{ (wb_user.email.split('@')[0] if wb_user else 'System')|capitalize }}
+        </span>
+        <a href="/logout" class="wb-signout-btn" title="Sign out">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Sign out</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wb-canvas" id="wb-main">
+    <div class="wb-container">
+      {% include "workbench/flash.html" %}
+      {% block content %}{% endblock %}
+    </div>
+    <footer class="wb-foot">
+      IEEE Transactions · Base Paper: "A Data-Driven Framework for Vaccine Demand Forecasting and Inventory Simulation in a Hospital Travel Clinic"
+    </footer>
+  </main>
+
+  <script type="module" src="{{ url_for('static', filename='js/workbench/theme.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/workbench/app.js') }}"></script>
+</body>
+</html>
